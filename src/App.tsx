@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { apiRequest } from "./lib/api";
 import {
   Activity,
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
-  Bell,
   CalendarDays,
   Check,
+  CheckboxCircle,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -17,8 +19,11 @@ import {
   Eye,
   EyeOff,
   FileBarChart,
+  LockKeyhole,
+  Lightbulb,
   LogOut,
   Menu,
+  Moon,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -26,16 +31,18 @@ import {
   Ruler,
   Scissors,
   Search,
-  Settings,
   Shirt,
+  ShoppingBag,
   Sparkles,
+  Sun,
+  Time,
   Trash2,
   TrendingUp,
   UserRound,
   Users,
   Wallet,
   X,
-} from "lucide-react";
+} from "./lib/icons";
 
 type IconType = typeof Activity;
 type PageKey =
@@ -50,7 +57,7 @@ type PageKey =
   | "laporan"
   | "analisis";
 
-type Row = Record<string, string>;
+type Row = Record<string, any>;
 
 const navItems: { key: PageKey; label: string; icon: IconType }[] = [
   { key: "dashboard", label: "Dashboard", icon: BarChart3 },
@@ -62,66 +69,44 @@ const navItems: { key: PageKey; label: string; icon: IconType }[] = [
   { key: "pemasukan", label: "Pemasukan", icon: TrendingUp },
   { key: "pengeluaran", label: "Pengeluaran", icon: Wallet },
   { key: "laporan", label: "Laporan", icon: FileBarChart },
-  { key: "analisis", label: "Analisis & Rekomendasi", icon: Sparkles },
-];
-
-const customers: Row[] = [
-  { kode: "PLG-001", nama: "Siti Rahma", hp: "0812 3456 7890", alamat: "Jl. Melati No. 12", tanggal: "12 Mei 2025" },
-  { kode: "PLG-002", nama: "Nadia Putri", hp: "0857 1122 3300", alamat: "Jl. Mawar No. 8", tanggal: "14 Mei 2025" },
-  { kode: "PLG-003", nama: "Ibu Kartini", hp: "0813 9001 2255", alamat: "Komplek Griya Asri B2", tanggal: "17 Mei 2025" },
-  { kode: "PLG-004", nama: "Rina Amelia", hp: "0821 7788 9900", alamat: "Jl. Kenanga No. 4", tanggal: "20 Mei 2025" },
-  { kode: "PLG-005", nama: "Dewi Lestari", hp: "0819 5544 2211", alamat: "Jl. Flamboyan No. 21", tanggal: "23 Mei 2025" },
-];
-
-const sizes: Row[] = [
-  { nama: "Siti Rahma", tanggal: "22 Mei 2025", dada: "92 cm", pinggang: "78 cm", pinggul: "96 cm", bahu: "38 cm", lengan: "56 cm", panjang: "104 cm" },
-  { nama: "Nadia Putri", tanggal: "21 Mei 2025", dada: "88 cm", pinggang: "72 cm", pinggul: "92 cm", bahu: "36 cm", lengan: "54 cm", panjang: "98 cm" },
-  { nama: "Ibu Kartini", tanggal: "18 Mei 2025", dada: "98 cm", pinggang: "84 cm", pinggul: "102 cm", bahu: "40 cm", lengan: "57 cm", panjang: "106 cm" },
-  { nama: "Rina Amelia", tanggal: "15 Mei 2025", dada: "90 cm", pinggang: "74 cm", pinggul: "94 cm", bahu: "37 cm", lengan: "55 cm", panjang: "100 cm" },
-];
-
-const services: Row[] = [
-  { nama: "Pembuatan Pakaian", deskripsi: "Pembuatan pakaian sesuai ukuran pelanggan", harga: "Rp250.000", status: "Aktif" },
-  { nama: "Permak Celana", deskripsi: "Penyesuaian panjang atau ukuran celana", harga: "Rp45.000", status: "Aktif" },
-  { nama: "Pengecilan Pakaian", deskripsi: "Penyesuaian ukuran badan pakaian", harga: "Rp60.000", status: "Aktif" },
-  { nama: "Perbaikan Jahitan", deskripsi: "Perbaikan jahitan lepas atau rusak", harga: "Rp35.000", status: "Aktif" },
-];
-
-const orders: Row[] = [
-  { kode: "ORD-0525-056", nama: "Siti Rahma", pesan: "24 Mei 2025", selesai: "31 Mei 2025", total: "Rp325.000", kerja: "Diproses", ambil: "Belum Diambil", bayar: "Lunas" },
-  { kode: "ORD-0525-055", nama: "Nadia Putri", pesan: "23 Mei 2025", selesai: "29 Mei 2025", total: "Rp90.000", kerja: "Selesai", ambil: "Sudah Diambil", bayar: "Lunas" },
-  { kode: "ORD-0525-054", nama: "Ibu Kartini", pesan: "22 Mei 2025", selesai: "30 Mei 2025", total: "Rp475.000", kerja: "Menunggu", ambil: "Belum Diambil", bayar: "Belum Bayar" },
-  { kode: "ORD-0525-053", nama: "Rina Amelia", pesan: "21 Mei 2025", selesai: "28 Mei 2025", total: "Rp250.000", kerja: "Selesai", ambil: "Belum Diambil", bayar: "Lunas" },
-];
-
-const payments: Row[] = [
-  { kode: "ORD-0525-056", nama: "Siti Rahma", total: "Rp325.000", tanggal: "24 Mei 2025", metode: "Transfer Bank", status: "Lunas" },
-  { kode: "ORD-0525-055", nama: "Nadia Putri", total: "Rp90.000", tanggal: "23 Mei 2025", metode: "Tunai", status: "Lunas" },
-  { kode: "ORD-0525-054", nama: "Ibu Kartini", total: "Rp475.000", tanggal: "—", metode: "—", status: "Belum Bayar" },
-  { kode: "ORD-0525-053", nama: "Rina Amelia", total: "Rp250.000", tanggal: "21 Mei 2025", metode: "QRIS", status: "Lunas" },
-];
-
-const incomes: Row[] = [
-  { tanggal: "24 Mei 2025", sumber: "ORD-0525-056", deskripsi: "Pembuatan kebaya Siti Rahma", nominal: "Rp325.000" },
-  { tanggal: "23 Mei 2025", sumber: "ORD-0525-055", deskripsi: "Permak 2 celana Nadia Putri", nominal: "Rp90.000" },
-  { tanggal: "21 Mei 2025", sumber: "ORD-0525-053", deskripsi: "Pembuatan dress Rina Amelia", nominal: "Rp250.000" },
-  { tanggal: "18 Mei 2025", sumber: "ORD-0525-049", deskripsi: "Pembuatan seragam keluarga", nominal: "Rp720.000" },
-];
-
-const expenses: Row[] = [
-  { tanggal: "24 Mei 2025", kategori: "Bahan", deskripsi: "Benang jahit dan resleting", nominal: "Rp87.000" },
-  { tanggal: "19 Mei 2025", kategori: "Operasional", deskripsi: "Servis mesin jahit", nominal: "Rp125.000" },
-  { tanggal: "15 Mei 2025", kategori: "Perlengkapan", deskripsi: "Kertas pola dan kapur jahit", nominal: "Rp55.000" },
+  { key: "analisis", label: "Analisis & Rekomendasi", icon: Lightbulb },
 ];
 
 const configs: Partial<Record<PageKey, { title: string; desc: string; button: string; columns: [string, string][]; rows: Row[] }>> = {
-  pelanggan: { title: "Data Pelanggan", desc: "Kelola informasi dan riwayat pelanggan AYA Tailor.", button: "Tambah Pelanggan", columns: [["kode", "Kode Pelanggan"], ["nama", "Nama"], ["hp", "Nomor HP"], ["alamat", "Alamat"], ["tanggal", "Tanggal Dibuat"]], rows: customers },
-  ukuran: { title: "Data Ukuran Pakaian", desc: "Simpan ukuran pakaian setiap pelanggan secara terstruktur.", button: "Tambah Ukuran", columns: [["nama", "Nama Pelanggan"], ["tanggal", "Tanggal Pengukuran"], ["dada", "Lingkar Dada"], ["pinggang", "Lingkar Pinggang"], ["pinggul", "Lingkar Pinggul"], ["bahu", "Bahu"], ["lengan", "Panjang Lengan"], ["panjang", "Panjang Pakaian"]], rows: sizes },
-  layanan: { title: "Data Layanan", desc: "Atur jenis layanan jahit, harga standar, dan ketersediaannya.", button: "Tambah Layanan", columns: [["nama", "Nama Layanan"], ["deskripsi", "Deskripsi"], ["harga", "Harga Default"], ["status", "Status"]], rows: services },
-  pembayaran: { title: "Pembayaran", desc: "Pantau pembayaran penuh untuk setiap pesanan pelanggan.", button: "Perbarui Pembayaran", columns: [["kode", "Kode Pesanan"], ["nama", "Nama Pelanggan"], ["total", "Total Pembayaran"], ["tanggal", "Tanggal Pembayaran"], ["metode", "Metode"], ["status", "Status Pembayaran"]], rows: payments },
-  pemasukan: { title: "Pemasukan", desc: "Catat dan pantau seluruh pemasukan usaha.", button: "Tambah Pemasukan", columns: [["tanggal", "Tanggal"], ["sumber", "Sumber Pemasukan"], ["deskripsi", "Deskripsi"], ["nominal", "Nominal"]], rows: incomes },
-  pengeluaran: { title: "Pengeluaran", desc: "Kelola biaya operasional dan pengeluaran usaha.", button: "Tambah Pengeluaran", columns: [["tanggal", "Tanggal"], ["kategori", "Kategori"], ["deskripsi", "Deskripsi"], ["nominal", "Nominal"]], rows: expenses },
+  pelanggan: { title: "Data Pelanggan", desc: "Kelola informasi dan riwayat pelanggan AYA Tailor.", button: "Tambah Pelanggan", columns: [["kode", "Kode Pelanggan"], ["nama", "Nama"], ["hp", "Nomor HP"], ["alamat", "Alamat"], ["tanggal", "Tanggal Dibuat"]], rows: [] },
+  ukuran: { title: "Data Ukuran Pakaian", desc: "Simpan ukuran pakaian setiap pelanggan secara terstruktur.", button: "Tambah Ukuran", columns: [["nama", "Nama Pelanggan"], ["tanggal", "Tanggal Pengukuran"], ["dada", "Lingkar Dada"], ["pinggang", "Lingkar Pinggang"], ["pinggul", "Lingkar Pinggul"], ["bahu", "Bahu"], ["lengan", "Panjang Lengan"], ["panjang", "Panjang Pakaian"]], rows: [] },
+  layanan: { title: "Data Layanan", desc: "Atur jenis layanan jahit, harga standar, dan ketersediaannya.", button: "Tambah Layanan", columns: [["nama", "Nama Layanan"], ["deskripsi", "Deskripsi"], ["harga", "Harga Default"], ["status", "Status"]], rows: [] },
+  pembayaran: { title: "Pembayaran", desc: "Pantau pembayaran penuh untuk setiap pesanan pelanggan.", button: "Tambah Pembayaran", columns: [["kode", "Kode Pesanan"], ["nama", "Nama Pelanggan"], ["total", "Total Pembayaran"], ["tanggal", "Tanggal Pembayaran"], ["metode", "Metode"], ["status", "Status Pembayaran"]], rows: [] },
+  pemasukan: { title: "Pemasukan", desc: "Catat dan pantau seluruh pemasukan usaha.", button: "Tambah Pemasukan", columns: [["tanggal", "Tanggal"], ["sumber", "Sumber Pemasukan"], ["deskripsi", "Deskripsi"], ["nominal", "Nominal"]], rows: [] },
+  pengeluaran: { title: "Pengeluaran", desc: "Kelola biaya operasional dan pengeluaran usaha.", button: "Tambah Pengeluaran", columns: [["tanggal", "Tanggal"], ["deskripsi", "Deskripsi"], ["catatan", "Catatan"], ["nominal", "Nominal"]], rows: [] },
 };
+
+const apiResources: Partial<Record<PageKey, string>> = { pelanggan: "customers", ukuran: "measurements", layanan: "services", pembayaran: "payments", pemasukan: "incomes", pengeluaran: "expenses" };
+const currency = (value: number | string | null | undefined) => `Rp${Number(value || 0).toLocaleString("id-ID")}`;
+const displayDate = (value?: string | null) => value ? new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "—";
+function normalizeApiRow(page: PageKey, item: any): Row {
+  const base = { _id: item.id, _raw: item };
+  if (page === "pelanggan") return { ...base, kode: item.customer_code, nama: item.name, hp: item.phone || "—", alamat: item.address || "—", tanggal: displayDate(item.created_at) };
+  if (page === "ukuran") return { ...base, nama: item.customer?.name || "—", tanggal: displayDate(item.measurement_date), dada: item.chest_cm ? `${item.chest_cm} cm` : "—", pinggang: item.waist_cm ? `${item.waist_cm} cm` : "—", pinggul: item.hip_cm ? `${item.hip_cm} cm` : "—", bahu: item.shoulder_cm ? `${item.shoulder_cm} cm` : "—", lengan: item.sleeve_cm ? `${item.sleeve_cm} cm` : "—", panjang: item.garment_length_cm ? `${item.garment_length_cm} cm` : "—" };
+  if (page === "layanan") return { ...base, nama: item.service_name, deskripsi: item.description || "—", harga: currency(item.default_price), status: item.is_active ? "Aktif" : "Nonaktif" };
+  if (page === "pembayaran") return { ...base, kode: item.order?.order_code || "—", nama: item.order?.customer?.name || "—", total: currency(item.amount), tanggal: displayDate(item.payment_date), metode: item.payment_method || "—", status: item.payment_status };
+  if (page === "pemasukan") return { ...base, tanggal: displayDate(item.income_date), sumber: item.order?.order_code || "Manual", deskripsi: item.description, nominal: currency(item.amount) };
+  return { ...base, tanggal: displayDate(item.expense_date), deskripsi: item.description, catatan: item.notes || "—", nominal: currency(item.amount) };
+}
+function measurementSummary(item: any) {
+  return [["Dada", item.chest_cm], ["Pinggang", item.waist_cm], ["Pinggul", item.hip_cm], ["Bahu", item.shoulder_cm], ["Lengan", item.sleeve_cm], ["Panjang", item.garment_length_cm]].filter(([, value]) => value !== null && value !== undefined && value !== "").map(([label, value]) => `${label} ${value} cm`).join(" · ") || "Ukuran belum diisi";
+}
+function EntityDetails({ page, row }: { page: PageKey; row?: Row }) {
+  const raw = row?._raw || {};
+  const primitiveFields = Object.entries(raw).filter(([key, value]) => !["id", "created_at", "updated_at", "measurements", "orders", "customer", "details", "payment"].includes(key) && (value === null || ["string", "number", "boolean"].includes(typeof value)));
+  return <div className="detail-list">
+    {primitiveFields.map(([key, value]) => <div key={key}><span>{key.replace(/_/g, " ").replace(/^\w/, (character) => character.toUpperCase())}</span><b>{value == null || value === "" ? "—" : String(value)}</b></div>)}
+    {page === "ukuran" && raw.customer && <div><span>Pelanggan</span><b>{raw.customer.customer_code} · {raw.customer.name}</b></div>}
+    {page === "pelanggan" && (raw.measurements || []).map((measurement: any) => <div key={`measurement-${measurement.id}`}><span>Ukuran · {displayDate(measurement.measurement_date)}</span><b>{measurementSummary(measurement)}</b></div>)}
+    {page === "pelanggan" && (raw.orders || []).map((order: any) => <div key={`order-${order.id}`}><span>Pesanan {order.order_code}</span><b>{order.work_status} · {currency(order.total_amount)}</b></div>)}
+    {page === "pelanggan" && !raw.measurements?.length && <div><span>Data ukuran</span><b>Belum ada ukuran tersimpan</b></div>}
+  </div>;
+}
 
 function BrandSymbol({ size = 22 }: { size?: number }) {
   return <svg className="brand-symbol" width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -142,51 +127,103 @@ function Badge({ children }: { children: string }) {
 }
 
 function Button({ children, icon: Icon, secondary = false, onClick }: { children: React.ReactNode; icon?: IconType; secondary?: boolean; onClick?: () => void }) {
-  return <button className={secondary ? "btn btn-secondary" : "btn btn-primary"} onClick={onClick}>{Icon && <Icon size={16} />}{children}</button>;
+  return <button type="button" className={secondary ? "btn btn-secondary" : "btn btn-primary"} onClick={onClick}>{Icon && <Icon size={16} />}{children}</button>;
 }
 
-function StatCard({ label, value, icon: Icon, change, tone = "navy" }: { label: string; value: string; icon: IconType; change?: string; tone?: string }) {
+function StatCard({ label, value, icon: Icon, change, changeCaption = "dari bulan lalu", tone = "navy" }: { label: string; value: string; icon: IconType; change?: string; changeCaption?: string; tone?: string }) {
   return (
     <div className="glass-card stat-card">
       <div className={`stat-icon ${tone}`}><Icon size={21} /></div>
-      <div className="stat-copy"><span>{label}</span><strong>{value}</strong>{change && <small><ArrowUpRight size={13} />{change} dari bulan lalu</small>}</div>
+      <div className="stat-copy"><span>{label}</span><strong>{value}</strong>{change && <small>{change.startsWith("-") ? <ArrowDownRight size={13} /> : <ArrowUpRight size={13} />}{change} {changeCaption}</small>}</div>
     </div>
   );
 }
 
-function LineChart({ dual = false }: { dual?: boolean }) {
+type TrendPoint = { date: string; day: number; income: number; expense: number; orders?: number };
+const idr = (value: number | string | null | undefined) => currency(Number(value || 0));
+const currentMonthRange = () => { const now = new Date(); const format = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; return { from: format(new Date(now.getFullYear(), now.getMonth(), 1)), to: format(new Date(now.getFullYear(), now.getMonth() + 1, 0)) }; };
+const dateLabel = (value: string) => new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+const periodLabel = (from: string, to: string) => `${dateLabel(from)} – ${new Date(`${to}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}`;
+function LineChart({ data = [], dual = false, metric = "income" }: { data?: TrendPoint[]; dual?: boolean; metric?: "income" | "orders" }) {
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const gradientId = `chart-area-${useId().replace(/:/g, "")}`;
+  const values = data.map((point) => metric === "orders" ? Number(point.orders || 0) : Number(point.income || 0));
+  const secondary = data.map((point) => Number(point.expense || 0));
+  const maxValue = Math.max(0, ...values, ...(dual ? secondary : []));
+  const scaleMax = maxValue || 1;
+  const axisValue = (value: number) => {
+    if (maxValue === 0) return "0";
+    if (metric === "orders") return Math.round(value).toLocaleString("id-ID");
+    if (value >= 1_000_000) return `Rp${(value / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
+    if (value >= 1_000) return `Rp${(value / 1_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} rb`;
+    return idr(value);
+  };
+  const makePath = (series: number[]) => {
+    const points = series.map((value, index) => ({ x: data.length <= 1 ? 350 : (index / (data.length - 1)) * 700, y: 200 - (value / scaleMax) * 180 }));
+    if (!points.length) return "";
+    if (points.length === 1) return `M${points[0].x} ${points[0].y}`;
+    return points.reduce((path, point, index) => {
+      if (index === 0) return `M${point.x} ${point.y}`;
+      const previous = points[index - 1];
+      const handle = (point.x - previous.x) * .36;
+      return `${path} C${previous.x + handle} ${previous.y}, ${point.x - handle} ${point.y}, ${point.x} ${point.y}`;
+    }, "");
+  };
+  const labels = data.length ? [data[0], data[Math.floor((data.length - 1) / 4)], data[Math.floor((data.length - 1) / 2)], data[Math.floor(((data.length - 1) * 3) / 4)], data[data.length - 1]].filter((point, index, all) => all.findIndex((item) => item.date === point.date) === index) : [];
+  const hasValues = values.some((value) => value !== 0) || (dual && secondary.some((value) => value !== 0));
+  const activePoint = hoverIndex == null ? null : data[hoverIndex];
+  const activeX = hoverIndex == null || data.length <= 1 ? 350 : (hoverIndex / (data.length - 1)) * 700;
+  const activeY = hoverIndex == null ? 200 : 200 - (values[hoverIndex] / scaleMax) * 180;
+  const activeExpenseY = hoverIndex == null ? 200 : 200 - (secondary[hoverIndex] / scaleMax) * 180;
+  const hoverAt = (clientX: number, rect: DOMRect) => {
+    if (data.length < 1) return;
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    setHoverIndex(Math.round(ratio * (data.length - 1)));
+  };
   return (
     <div className="chart-wrap">
-      <div className="chart-y"><span>1,2 jt</span><span>900 rb</span><span>600 rb</span><span>300 rb</span><span>0</span></div>
-      <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-label="Grafik data usaha">
-        <defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#3b82f6" stopOpacity=".22" /><stop offset="1" stopColor="#3b82f6" stopOpacity="0" /></linearGradient></defs>
-        {[20, 65, 110, 155, 200].map((y) => <line key={y} x1="0" x2="700" y1={y} y2={y} stroke="#dce5ef" strokeDasharray="4 6" />)}
-        <path d="M0 175 C55 150 78 165 120 128 S205 92 250 125 S320 145 370 88 S455 64 500 84 S590 112 700 38 L700 220 L0 220Z" fill="url(#area)" />
-        <path d="M0 175 C55 150 78 165 120 128 S205 92 250 125 S320 145 370 88 S455 64 500 84 S590 112 700 38" fill="none" stroke="#3b82f6" strokeWidth="4" strokeLinecap="round" />
-        {dual && <path d="M0 196 C80 180 95 185 145 169 S230 190 290 158 S370 174 425 145 S530 169 700 126" fill="none" stroke="#f59e0b" strokeWidth="3" strokeLinecap="round" strokeDasharray="7 6" />}
-      </svg>
-      <div className="chart-x"><span>1 Mei</span><span>6 Mei</span><span>12 Mei</span><span>18 Mei</span><span>24 Mei</span><span>30 Mei</span></div>
+      {hasValues && <div className="chart-y"><span>{axisValue(maxValue)}</span><span>{axisValue(maxValue * .75)}</span><span>{axisValue(maxValue * .5)}</span><span>{axisValue(maxValue * .25)}</span><span>0</span></div>}
+      {activePoint && <div className="chart-tooltip" role="status"><b>{dateLabel(activePoint.date)}</b>{metric === "orders" ? <span><i className="tooltip-orders" />Pesanan <strong>{Number(activePoint.orders || 0).toLocaleString("id-ID")}</strong></span> : <span><i className="tooltip-income" />Pemasukan <strong>{idr(activePoint.income)}</strong></span>}{dual && <span><i className="tooltip-expense" />Pengeluaran <strong>{idr(activePoint.expense)}</strong></span>}</div>}
+      {hasValues && <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-label={metric === "orders" ? "Grafik jumlah pesanan, arahkan kursor untuk melihat detail" : "Grafik pemasukan dan pengeluaran, arahkan kursor untuk melihat detail"} tabIndex={0} onPointerMove={(event) => hoverAt(event.clientX, event.currentTarget.getBoundingClientRect())} onPointerLeave={() => setHoverIndex(null)} onFocus={() => setHoverIndex((current) => current ?? 0)} onBlur={() => setHoverIndex(null)} onKeyDown={(event) => { if (event.key === "ArrowRight") { event.preventDefault(); setHoverIndex((current) => Math.min(data.length - 1, (current ?? -1) + 1)); } if (event.key === "ArrowLeft") { event.preventDefault(); setHoverIndex((current) => Math.max(0, (current ?? data.length) - 1)); } }}>
+        <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#829bc3" stopOpacity=".28" /><stop offset=".62" stopColor="#829bc3" stopOpacity=".09" /><stop offset="1" stopColor="#829bc3" stopOpacity="0" /></linearGradient></defs>
+        {[20, 65, 110, 155, 200].map((y) => <line className="chart-grid-line" key={y} x1="0" x2="700" y1={y} y2={y} />)}
+        {[0, 175, 350, 525, 700].map((x) => <line className="chart-grid-line chart-grid-vertical" key={x} x1={x} x2={x} y1="20" y2="200" />)}
+        {data.length > 0 && <><path d={`${makePath(values)} L700 220 L0 220Z`} fill={`url(#${gradientId})`} /><path className="chart-income-line" d={makePath(values)} fill="none" stroke="#536f9e" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />{dual && <path className="chart-expense-line" d={makePath(secondary)} fill="none" stroke="#c99c5b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}</>}
+        {activePoint && <><line className="chart-crosshair" x1={activeX} x2={activeX} y1="20" y2="200" /><circle cx={activeX} cy={activeY} r="6" fill="#536f9e" stroke="white" strokeWidth="3" />{dual && <circle cx={activeX} cy={activeExpenseY} r="5" fill="#c99c5b" stroke="white" strokeWidth="2" />}</>}
+      </svg>}
+      {hasValues ? <div className="chart-x">{labels.map((point) => <span key={point.date}>{dateLabel(point.date)}</span>)}</div> : <div className="chart-empty"><b>Belum ada data pada periode ini</b><span>Grafik akan terisi setelah transaksi tercatat.</span></div>}
     </div>
   );
+}
+
+function ChartSummary({ value, caption, change, secondary }: { value: string; caption: string; change?: string; secondary?: { label: string; value: string } }) {
+  return <div className="chart-summary"><div className="chart-summary-main"><strong>{value}</strong><span>{caption}</span></div><div className="chart-summary-side">{change && <span className={`chart-change${change.startsWith("-") ? " is-down" : ""}`}>{change.startsWith("-") ? <ArrowDownRight size={14} /> : <ArrowUpRight size={14} />}{change}</span>}{secondary && <span className="chart-secondary"><i />{secondary.label} <b>{secondary.value}</b></span>}</div></div>;
 }
 
 function PanelTitle({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
   return <div className="panel-title"><div><h3>{title}</h3>{subtitle && <p>{subtitle}</p>}</div>{action}</div>;
 }
 
-function PeriodPicker() {
+function PeriodPicker({ onChange }: { onChange: (range: { from: string; to: string }) => void }) {
   const [open, setOpen] = useState(false);
   const [period, setPeriod] = useState("Bulan ini");
   const [custom, setCustom] = useState(false);
-  const [startDate, setStartDate] = useState("2025-05-01");
-  const [endDate, setEndDate] = useState("2025-05-31");
+  const initial = currentMonthRange();
+  const [startDate, setStartDate] = useState(initial.from);
+  const [endDate, setEndDate] = useState(initial.to);
   const customLabel = startDate && endDate
     ? `${new Date(`${startDate}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short" })} – ${new Date(`${endDate}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}`
     : "Pilih rentang tanggal";
   const choose = (value: string) => {
     setPeriod(value);
     setCustom(value === "Rentang kustom");
-    if (value !== "Rentang kustom") setOpen(false);
+    if (value !== "Rentang kustom") {
+      const now = new Date();
+      const from = value === "Tahun ini" ? new Date(now.getFullYear(), 0, 1) : value === "7 hari terakhir" ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6) : new Date(now.getFullYear(), now.getMonth(), 1);
+      const to = value === "Tahun ini" ? new Date(now.getFullYear(), 11, 31) : value === "Bulan ini" ? new Date(now.getFullYear(), now.getMonth() + 1, 0) : now;
+      const fmt = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      onChange({ from: fmt(from), to: fmt(to) }); setOpen(false);
+    }
   };
   return <div className="period-picker">
     <button className="dashboard-month" type="button" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
@@ -195,34 +232,50 @@ function PeriodPicker() {
     {open && <div className="period-popover" role="dialog" aria-label="Pilih periode laporan">
       <p>Periode laporan</p>
       <div className="period-options">{["Bulan ini", "Tahun ini", "7 hari terakhir", "Rentang kustom"].map((value) => <button type="button" key={value} className={period === value ? "selected" : ""} onClick={() => choose(value)}>{value}</button>)}</div>
-      {custom && <div className="period-dates"><label>Mulai<input type="date" value={startDate} max={endDate} onChange={(event) => setStartDate(event.target.value)} /></label><label>Sampai<input type="date" value={endDate} min={startDate} onChange={(event) => setEndDate(event.target.value)} /></label><button type="button" className="period-apply" onClick={() => setOpen(false)}>Terapkan</button></div>}
+      {custom && <div className="period-dates"><label>Mulai<input type="date" value={startDate} max={endDate} onChange={(event) => setStartDate(event.target.value)} /></label><label>Sampai<input type="date" value={endDate} min={startDate} onChange={(event) => setEndDate(event.target.value)} /></label><button type="button" className="period-apply" onClick={() => { if (startDate && endDate) onChange({ from: startDate, to: endDate }); setOpen(false); }}>Terapkan</button></div>}
     </div>}
   </div>;
 }
 
 function Dashboard({ goTo }: { goTo: (page: PageKey) => void }) {
+  const [range, setRange] = useState(currentMonthRange);
+  const [data, setData] = useState<any>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => { let active = true; setLoading(true); setLoadError(false); apiRequest<any>(`/dashboard?from=${range.from}&to=${range.to}`).then((response) => { if (active) setData(response.data); }).catch(() => { if (active) { setData(null); setLoadError(true); } }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [range.from, range.to]);
+  const stats = data?.stats;
+  const trends: TrendPoint[] = data?.trends || [];
+  const statuses = data?.order_status;
+  const statusTotal = statuses ? Object.values(statuses).reduce((sum: number, value: any) => sum + Number(value), 0) : null;
+  const waitingEnd = statusTotal ? Number(statuses.waiting) / statusTotal * 100 : 0;
+  const processingEnd = waitingEnd + (statusTotal ? Number(statuses.processing) / statusTotal * 100 : 0);
+  const completedEnd = processingEnd + (statusTotal ? Number(statuses.completed) / statusTotal * 100 : 0);
+  const statusGradient = statusTotal ? `conic-gradient(#dfcf91 0 ${waitingEnd}%, #829bc3 ${waitingEnd}% ${processingEnd}%, #76998b ${processingEnd}% ${completedEnd}%, #a9adb5 ${completedEnd}% 100%)` : "conic-gradient(#d7d9de 0 100%)";
+  const displayPercent = (value: number | null | undefined) => value == null ? undefined : `${value > 0 ? "+" : ""}${value}%`;
+  const todayLabel = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).toUpperCase();
   return (
     <>
       <div className="welcome-row">
-        <div><p className="eyebrow">SENIN, 26 MEI 2025</p><h1>Selamat pagi, Ibu Aya</h1><p>Berikut ringkasan aktivitas AYA Tailor hari ini.</p></div>
-        <PeriodPicker />
+        <div><p className="eyebrow">{todayLabel}</p><h1>Selamat pagi, Ibu Aya</h1><p>Ringkasan aktivitas {periodLabel(range.from, range.to)}.</p></div>
+        <PeriodPicker onChange={setRange} />
       </div>
       <div className="stat-grid">
-        <StatCard label="Total Pesanan" value="56" icon={ClipboardList} change="12%" />
-        <StatCard label="Total Pelanggan" value="47" icon={Users} change="8%" tone="teal" />
-        <StatCard label="Total Pendapatan" value="Rp3.425.000" icon={TrendingUp} change="18%" tone="blue" />
-        <StatCard label="Total Pengeluaran" value="Rp267.000" icon={Wallet} tone="amber" />
+        <StatCard label="Total Pesanan" value={loading ? "Memuat…" : stats ? String(stats.orders) : "—"} icon={ClipboardList} change={displayPercent(stats?.orders_change_percent)} changeCaption="dari periode sebelumnya" />
+        <StatCard label="Total Pelanggan" value={loading ? "Memuat…" : stats ? String(stats.customers) : "—"} icon={Users} tone="teal" />
+        <StatCard label="Total Pendapatan" value={loading ? "Memuat…" : stats ? idr(stats.revenue) : "—"} icon={TrendingUp} change={displayPercent(stats?.revenue_change_percent)} changeCaption="dari periode sebelumnya" tone="blue" />
+        <StatCard label="Total Pengeluaran" value={loading ? "Memuat…" : stats ? idr(stats.expenses) : "—"} icon={Wallet} tone="amber" />
       </div>
       <div className="dashboard-grid">
         <div className="glass-card chart-panel">
-          <PanelTitle title="Tren Pendapatan" subtitle="Pemasukan dan pengeluaran bulan Mei" action={<div className="legend"><span className="income" />Pemasukan <span className="expense" />Pengeluaran</div>} />
-          <LineChart dual />
+          <PanelTitle title="Tren Pendapatan" subtitle="Pemasukan dan pengeluaran pada periode terpilih" action={<div className="legend"><span className="income" />Pemasukan <span className="expense" />Pengeluaran</div>} />
+          <ChartSummary value={loading ? "Memuat…" : stats ? idr(stats.revenue) : "—"} caption="Total pemasukan periode ini" change={displayPercent(stats?.revenue_change_percent)} secondary={{ label: "Pengeluaran", value: loading ? "…" : stats ? idr(stats.expenses) : "—" }} />
+          <LineChart data={trends} dual />
         </div>
         <div className="glass-card status-panel">
-          <PanelTitle title="Status Pesanan" subtitle="Total 56 pesanan" />
-          <div className="donut"><div><strong>56</strong><span>Pesanan</span></div></div>
+          <PanelTitle title="Status Pesanan" subtitle={`Total ${statusTotal ?? "—"} pesanan`} />
+          <div className="donut" style={{ background: statusGradient }}><div><strong>{statusTotal ?? "—"}</strong><span>Pesanan</span></div></div>
           <div className="status-list">
-            {[["Menunggu", "12", "amber"], ["Diproses", "18", "blue"], ["Selesai", "24", "green"], ["Dibatalkan", "2", "slate"]].map(([l, v, c]) => <div key={l}><span><i className={c} />{l}</span><strong>{v}</strong></div>)}
+            {[["Menunggu", statuses?.waiting ?? "—", "amber"], ["Diproses", statuses?.processing ?? "—", "blue"], ["Selesai", statuses?.completed ?? "—", "green"], ["Dibatalkan", statuses?.cancelled ?? "—", "slate"]].map(([l, v, c]) => <div key={String(l)}><span><i className={String(c)} />{l}</span><strong>{v}</strong></div>)}
           </div>
         </div>
       </div>
@@ -230,12 +283,13 @@ function Dashboard({ goTo }: { goTo: (page: PageKey) => void }) {
         <div className="glass-card table-panel">
           <PanelTitle title="Pesanan Terbaru" subtitle="Pesanan yang baru saja masuk" action={<button className="link-button" onClick={() => goTo("pesanan")}>Lihat semua <ChevronRight size={15} /></button>} />
           <div className="table-scroll" role="region" aria-label="Pesanan terbaru" tabIndex={0}><table><thead><tr><th>Kode</th><th>Pelanggan</th><th>Total</th><th>Status</th></tr></thead>
-            <tbody>{orders.slice(0, 4).map((r) => <tr key={r.kode}><td className="code">{r.kode}</td><td><b>{r.nama}</b></td><td>{r.total}</td><td><Badge>{r.kerja}</Badge></td></tr>)}</tbody></table></div>
+            <tbody>{(data?.recent_orders || []).slice(0, 4).map((r: any) => <tr key={r.id}><td className="code">{r.order_code}</td><td><b>{r.customer?.name || "—"}</b></td><td>{idr(r.total_amount)}</td><td><Badge>{r.work_status}</Badge></td></tr>)}</tbody></table>{!loading && !data?.recent_orders?.length && <div className="empty-state"><b>{loadError ? "Data gagal dimuat" : "Belum ada pesanan pada periode ini"}</b></div>}</div>
         </div>
         <div className="glass-card activity-panel">
           <PanelTitle title="Aktivitas Usaha" subtitle="Pembaruan terkini" />
           <div className="timeline">
-            {[["Pembayaran diterima", "Siti Rahma • Rp325.000", "12 menit lalu", Check], ["Pesanan baru dibuat", "ORD-0525-056 • Kebaya", "1 jam lalu", Plus], ["Status pesanan diperbarui", "Pesanan Nadia telah selesai", "3 jam lalu", Activity]].map(([t, s, tm, I]: any) => <div className="timeline-item" key={t}><span><I size={15} /></span><div><b>{t}</b><p>{s}</p><small>{tm}</small></div></div>)}
+            {(data?.activities || []).map((item: any) => <div className="timeline-item" key={`${item.type}-${item.created_at}-${item.description}`}><span>{item.type === "income" ? <Check size={15} /> : <Plus size={15} />}</span><div><b>{item.title}</b><p>{item.description || (item.amount ? idr(item.amount) : "")}</p><small>{new Date(item.created_at).toLocaleString("id-ID")}</small></div></div>)}
+            {!loading && !data?.activities?.length && <div className="empty-state"><b>{loadError ? "Data aktivitas gagal dimuat" : "Belum ada aktivitas pada periode ini"}</b></div>}
           </div>
         </div>
       </div>
@@ -247,29 +301,58 @@ function ActionMenu({ onDetail, onEdit, onDelete }: { onDetail: () => void; onEd
   return <div className="actions"><button type="button" aria-label="Lihat detail" title="Detail" onClick={onDetail}><Eye size={16} /></button><button type="button" aria-label="Edit data" title="Edit" onClick={onEdit}><Pencil size={16} /></button><button type="button" className="danger" aria-label="Hapus data" title="Hapus" onClick={onDelete}><Trash2 size={16} /></button></div>;
 }
 
-function Modal({ title, detail, onClose, onSave, children }: { title: string; detail?: boolean; onClose: () => void; onSave?: () => void; children: React.ReactNode }) {
-  return <div className="modal-backdrop" onMouseDown={onClose}><div className="modal" onMouseDown={(e) => e.stopPropagation()}>
-    <div className="modal-head"><div><p className="eyebrow">{detail ? "DETAIL DATA" : "FORMULIR AYWISE"}</p><h2>{title}</h2></div><button type="button" aria-label="Tutup dialog" onClick={onClose}><X size={20} /></button></div>
-    <div className="modal-body">{children}</div>
-    <div className="modal-foot"><Button secondary onClick={onClose}>{detail ? "Tutup" : "Batal"}</Button>{!detail && <Button onClick={onSave} icon={Check}>Simpan Perubahan</Button>}</div>
-  </div></div>;
+function Modal({ title, detail, wide = false, onClose, onSave, submitLabel = "Simpan Perubahan", pendingLabel = "Menyimpan...", children }: { title: string; detail?: boolean; wide?: boolean; onClose: () => void; onSave?: (data: FormData) => void | Promise<void>; submitLabel?: string; pendingLabel?: string; children: React.ReactNode }) {
+  const modalRoot = document.querySelector(".app-shell") || document.body;
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!onSave || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try { await onSave(new FormData(event.currentTarget)); }
+    finally { submittingRef.current = false; setSubmitting(false); }
+  };
+  return createPortal(<div className="modal-backdrop" onMouseDown={(event) => { if (!submitting && event.target === event.currentTarget) onClose(); }}><div className={`modal${wide ? " modal-wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby="aywise-modal-title" onMouseDown={(event) => event.stopPropagation()}>
+    {submitting && <div className="modal-progress" role="progressbar" aria-label={pendingLabel} />}
+    <div className="modal-head"><div><p className="eyebrow">{detail ? "DETAIL DATA" : "FORMULIR AYWISE"}</p><h2 id="aywise-modal-title">{title}</h2></div><button type="button" aria-label="Tutup dialog" disabled={submitting} onClick={onClose}><X size={20} /></button></div>
+    <form onSubmit={submit}><fieldset className="modal-fields" disabled={submitting}><div className="modal-body">{children}</div></fieldset>
+    <div className="modal-foot"><button type="button" className="btn btn-secondary" disabled={submitting} onClick={onClose}>{detail ? "Tutup" : "Batal"}</button>{!detail && <button className="btn btn-primary" type="submit" disabled={submitting}>{submitting && <span className="button-spinner" aria-hidden="true" />}{submitting ? pendingLabel : submitLabel}</button>}</div></form>
+  </div></div>, modalRoot);
 }
 
-function FormFields({ page }: { page: PageKey }) {
-  const fields: Record<string, [string, string][]> = {
-    pelanggan: [["Nama pelanggan", "Contoh: Siti Rahma"], ["Nomor HP", "08xx xxxx xxxx"], ["Alamat", "Alamat lengkap"], ["Catatan", "Catatan tambahan"]],
-    ukuran: [["Pilih pelanggan", "Siti Rahma"], ["Tanggal pengukuran", "26/05/2025"], ["Lingkar dada (cm)", "0"], ["Lingkar pinggang (cm)", "0"], ["Lingkar pinggul (cm)", "0"], ["Bahu (cm)", "0"], ["Panjang lengan (cm)", "0"], ["Panjang pakaian (cm)", "0"]],
-    layanan: [["Nama layanan", "Nama layanan"], ["Deskripsi", "Deskripsi layanan"], ["Harga default", "Rp0"], ["Status", "Aktif"]],
-    pembayaran: [["Kode pesanan", "ORD-0525-000"], ["Nama pelanggan", "Pilih pelanggan"], ["Total pembayaran", "Rp0"], ["Metode pembayaran", "Tunai / Transfer / QRIS"], ["Status pembayaran", "Belum Bayar"]],
-    pemasukan: [["Tanggal", "26/05/2025"], ["Sumber pemasukan", "Kode pesanan / lainnya"], ["Deskripsi", "Keterangan pemasukan"], ["Nominal", "Rp0"]],
-    pengeluaran: [["Tanggal", "26/05/2025"], ["Kategori", "Bahan / Operasional / Perlengkapan"], ["Deskripsi", "Keterangan pengeluaran"], ["Nominal", "Rp0"]],
+function RupiahInput({ value, required = false }: { value?: number | string | null; required?: boolean }) {
+  const initial = value === null || value === undefined || value === "" ? "" : String(Math.round(Number(value)));
+  const [amount, setAmount] = useState(initial);
+  return <label className="currency-input-label"><span>Nominal (Rp)</span><div className="currency-input"><b aria-hidden="true">Rp</b><input type="text" inputMode="numeric" autoComplete="off" aria-label="Nominal dalam rupiah" placeholder="0" value={amount ? Number(amount).toLocaleString("id-ID") : ""} onChange={(event) => { const digits = event.target.value.replace(/\D/g, ""); setAmount(digits ? String(Number(digits)) : ""); }} required={required} /></div><input type="hidden" name="amount" value={amount} /><small>Nominal akan disimpan dalam rupiah.</small></label>;
+}
+
+function FormFields({ page, initial, customers: customerOptions = [], orders: orderOptions = [] }: { page: PageKey; initial?: any; customers?: any[]; orders?: any[] }) {
+  const text = (label: string, name: string, value = "", type = "text", required = false) => <label key={name}><span>{label}</span><input name={name} type={type} defaultValue={value ?? ""} required={required} /></label>;
+  const area = (label: string, name: string, value = "") => <label className="span-2" key={name}><span>{label}</span><textarea name={name} defaultValue={value ?? ""} /></label>;
+  const select = (label: string, name: string, options: { value: string | number; label: string }[], value?: string | number, required = true) => {
+    const selected = options.find((option) => String(option.value) === String(value))?.label || "Pilih "+label.toLowerCase();
+    const labels = ["Pilih "+label.toLowerCase(), ...options.map((option) => option.label)];
+    const values = ["", ...options.map((option) => option.value)];
+    return <label key={name}><span>{label}</span><CustomDropdown label={label} name={name} options={labels} optionValues={values} value={selected} /></label>;
   };
-  return <div className="form-grid">{(fields[page] || []).map(([label, placeholder], i) => <label className={label === "Catatan" || label === "Alamat" || label === "Deskripsi" ? "span-2" : ""} key={label}><span>{label}</span>{label.includes("Catatan") || label === "Alamat" || label === "Deskripsi" ? <textarea placeholder={placeholder} /> : <input placeholder={placeholder} type={label.includes("Tanggal") ? "date" : "text"} defaultValue={label === "Status" ? placeholder : ""} />}{i === 0 && page === "ukuran" && <small>Pilih pelanggan agar ukuran tersimpan pada profil yang benar.</small>}</label>)}</div>;
+  const date = (value?: string) => value?.slice(0, 10) || new Date().toISOString().slice(0, 10);
+  const fields: Record<string, React.ReactNode[]> = {
+    pelanggan: [text("Nama pelanggan", "name", initial?.name, "text", true), text("Nomor HP", "phone", initial?.phone), area("Alamat", "address", initial?.address), area("Catatan", "notes", initial?.notes)],
+    ukuran: [select("Pelanggan", "customer_id", customerOptions.map((item) => ({ value: item.id, label: `${item.customer_code} · ${item.name}` })), initial?.customer_id), text("Tanggal pengukuran", "measurement_date", date(initial?.measurement_date), "date", true), text("Lingkar dada (cm)", "chest_cm", initial?.chest_cm, "number"), text("Lingkar pinggang (cm)", "waist_cm", initial?.waist_cm, "number"), text("Lingkar pinggul (cm)", "hip_cm", initial?.hip_cm, "number"), text("Bahu (cm)", "shoulder_cm", initial?.shoulder_cm, "number"), text("Panjang lengan (cm)", "sleeve_cm", initial?.sleeve_cm, "number"), text("Panjang pakaian (cm)", "garment_length_cm", initial?.garment_length_cm, "number"), area("Catatan", "notes", initial?.notes)],
+    layanan: [text("Nama layanan", "service_name", initial?.service_name, "text", true), area("Deskripsi", "description", initial?.description), text("Harga default (Rp)", "default_price", initial?.default_price, "number", true), select("Status layanan", "is_active", [{ value: 1, label: "Aktif" }, { value: 0, label: "Nonaktif" }], initial ? Number(initial.is_active) : 1)],
+    pembayaran: [select("Pesanan", "order_id", orderOptions.filter((item) => !item.payment || item.id === initial?.order_id).map((item) => ({ value: item.id, label: `${item.order_code} · ${item.customer?.name || "Pelanggan"}` })), initial?.order_id, !initial), text("Jumlah pembayaran (Rp)", "amount", initial?.amount, "number", true), select("Status pembayaran", "payment_status", [{ value: "Belum Bayar", label: "Belum Bayar" }, { value: "Lunas", label: "Lunas" }], initial?.payment_status || "Belum Bayar"), text("Tanggal pembayaran", "payment_date", initial?.payment_date?.slice(0, 10), "date"), select("Metode pembayaran", "payment_method", [{ value: "Tunai", label: "Tunai" }, { value: "Transfer Bank", label: "Transfer Bank" }, { value: "QRIS", label: "QRIS" }], initial?.payment_method || "Tunai", false)],
+    pemasukan: [text("Tanggal", "income_date", date(initial?.income_date), "date", true), text("Deskripsi", "description", initial?.description, "text", true), text("Nominal (Rp)", "amount", initial?.amount, "number", true)],
+    pengeluaran: [text("Tanggal", "expense_date", date(initial?.expense_date), "date", true), text("Deskripsi", "description", initial?.description, "text", true), <RupiahInput key="amount" value={initial?.amount} required />, area("Catatan", "notes", initial?.notes)],
+  };
+  return <div className="form-grid">{fields[page] || []}</div>;
 }
 
 type CustomDropdownProps = {
   label: string;
+  name?: string;
   options: string[];
+  optionValues?: (string | number)[];
   value?: string;
   defaultValue?: string;
   onChange?: (value: string) => void;
@@ -277,7 +360,7 @@ type CustomDropdownProps = {
   className?: string;
 };
 
-function CustomDropdown({ label, options, value, defaultValue, onChange, disabledOptions = [], className = "" }: CustomDropdownProps) {
+function CustomDropdown({ label, name, options, optionValues, value, defaultValue, onChange, disabledOptions = [], className = "" }: CustomDropdownProps) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(value ?? defaultValue ?? options[0] ?? "");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -290,6 +373,7 @@ function CustomDropdown({ label, options, value, defaultValue, onChange, disable
   }, [open]);
   const choose = (option: string) => { setSelected(option); onChange?.(option); setOpen(false); };
   return <div className={`custom-dropdown ${className}`} ref={rootRef}>
+    {name && <input type="hidden" name={name} value={optionValues?.[options.indexOf(selected)] ?? selected} />}
     <button type="button" className="custom-dropdown-trigger" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((wasOpen) => !wasOpen)} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}><span>{selected}</span><ChevronDown size={15} aria-hidden="true" /></button>
     {open && <div className="custom-dropdown-menu" role="listbox" aria-label={label}>{options.map((option) => <button type="button" role="option" aria-selected={selected === option} disabled={disabledOptions.includes(option)} className={selected === option ? "selected" : ""} key={option} onClick={() => choose(option)}>{option}{selected === option && <Check size={15} />}</button>)}</div>}
   </div>;
@@ -307,114 +391,332 @@ function PageJump({ page, pageCount, onPageChange }: { page: number; pageCount: 
 }
 function DataPage({ page, notify }: { page: PageKey; notify: (s: string) => void }) {
   const config = configs[page]!;
+  const resource = apiResources[page]!;
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [modal, setModal] = useState<null | { type: "add" | "edit" | "detail"; row?: Row }>(null);
   const [deleteRow, setDeleteRow] = useState<Row | null>(null);
-  const [rows, setRows] = useState(config.rows);
-  const filtered = rows.filter((r) => Object.values(r).join(" ").toLowerCase().includes(query.toLowerCase()));
+  const [rows, setRows] = useState<Row[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [lookups, setLookups] = useState<{ customers: any[]; orders: any[] }>({ customers: [], orders: [] });
+  const [lookupsLoading, setLookupsLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const filtered = rows.filter((r) => Object.entries(r).filter(([key]) => !key.startsWith("_")).map(([, value]) => value).join(" ").toLowerCase().includes(query.toLowerCase()));
+  const loadRows = async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ page: String(currentPage), per_page: "10" });
+      if (debouncedQuery.trim()) params.set("search", debouncedQuery.trim());
+      const payload = await apiRequest<any>(`/${resource}?${params}`);
+      setRows((payload.data || []).map((item: any) => normalizeApiRow(page, item))); setTotalCount(payload.meta?.total || 0);
+    }
+    catch (error) { notify(error instanceof Error ? error.message : "Data gagal dimuat."); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => {
+    void loadRows();
+  }, [page, currentPage, debouncedQuery]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { setCurrentPage(1); setDebouncedQuery(query); }, 280);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+  const openForm = (type: "add" | "edit", row?: Row) => {
+    setModal({ type, row });
+    if ((page === "ukuran" || page === "pembayaran") && !lookups.customers.length && !lookups.orders.length) {
+      setLookupsLoading(true);
+      apiRequest<any>("/form-options").then((response) => setLookups({ customers: response.customers || [], orders: response.orders || [] })).catch((error) => notify(error instanceof Error ? error.message : "Data pilihan gagal dimuat.")).finally(() => setLookupsLoading(false));
+    }
+  };
   const pageSize = 10;
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const total = page === "pemasukan" ? "Rp3.425.000" : page === "pengeluaran" ? "Rp267.000" : null;
-  const remove = () => { setRows((old) => old.filter((r) => r !== deleteRow)); setDeleteRow(null); notify("Data berhasil dihapus"); };
+  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
+  const pageRows = filtered;
+  const total = null;
+  const remove = async () => {
+    if (!deleteRow) return;
+    try { await apiRequest(`/${resource}/${deleteRow._id}`, { method: "DELETE" }); await loadRows(); setDeleteRow(null); notify("Data berhasil dihapus dari database."); }
+    catch (error) { notify(error instanceof Error ? error.message : "Data gagal dihapus."); }
+  };
+  const save = async (form: FormData) => {
+    const data: Record<string, FormDataEntryValue | boolean | number> = Object.fromEntries(form.entries());
+    if (page === "layanan") data.is_active = data.is_active === "1";
+    for (const key of ["customer_id", "order_id"]) if (typeof data[key] === "string" && data[key]) data[key] = Number(data[key]);
+    try { await apiRequest(`/${resource}${modal?.type === "edit" ? `/${modal.row?._id}` : ""}`, { method: modal?.type === "edit" ? "PUT" : "POST", body: JSON.stringify(data) }); await loadRows(); setModal(null); notify("Perubahan berhasil disimpan ke database."); }
+    catch (error) { notify(error instanceof Error ? error.message : "Data gagal disimpan."); }
+  };
+  const openDetail = async (row: Row) => {
+    try { const response = await apiRequest<any>(`/${resource}/${row._id}`); setModal({ type: "detail", row: normalizeApiRow(page, response.data) }); }
+    catch (error) { notify(error instanceof Error ? error.message : "Detail data gagal dimuat."); }
+  };
   return <>
-    <div className="page-heading"><div><h1>{config.title}</h1><p>{config.desc}</p></div><Button icon={Plus} onClick={() => setModal({ type: "add" })}>{config.button}</Button></div>
+    <div className="page-heading"><div><h1>{config.title}</h1><p>{config.desc}</p></div><Button icon={Plus} onClick={() => openForm("add")}>{config.button}</Button></div>
     {total && <div className="finance-overview"><StatCard label={page === "pemasukan" ? "Total Pemasukan Bulan Ini" : "Total Pengeluaran Bulan Ini"} value={total} icon={page === "pemasukan" ? ArrowUpRight : ArrowDownRight} tone={page === "pemasukan" ? "teal" : "amber"} change={page === "pemasukan" ? "18%" : undefined} /><div className="glass-card mini-chart"><PanelTitle title={`Grafik ${config.title}`} subtitle="Pergerakan selama bulan Mei" /><LineChart /></div></div>}
     <div className="glass-card data-panel">
       <div className="table-tools"><div className="search-box"><Search size={17} /><input value={query} onChange={(e) => { setQuery(e.target.value); setCurrentPage(1); }} placeholder={`Cari ${config.title.toLowerCase()}...`} /></div><div className="filter-group"><div className="filter-dropdown-with-icon"><CalendarDays size={16} /><CustomDropdown label="Periode data" defaultValue="Bulan Ini" options={["Bulan Ini", "Bulan Lalu", "Tahun Ini"]} /></div><button className="icon-button" aria-label="Opsi tabel"><MoreHorizontal size={18} /></button></div></div>
       <div className="table-scroll" role="region" aria-label={`Tabel ${config.title}`} tabIndex={0}><table><thead><tr>{config.columns.map(([, label]) => <th key={label}>{label}</th>)}<th>Aksi</th></tr></thead>
-        <tbody>{pageRows.map((row, idx) => <tr key={idx}>{config.columns.map(([key]) => <td key={key} className={key === "kode" ? "code" : ""}>{["status"].includes(key) ? <Badge>{row[key]}</Badge> : key === "nama" ? <div className="person-cell"><span>{row[key].charAt(0)}</span><b>{row[key]}</b></div> : row[key]}</td>)}<td><ActionMenu onDetail={() => setModal({ type: "detail", row })} onEdit={() => setModal({ type: "edit", row })} onDelete={() => setDeleteRow(row)} /></td></tr>)}</tbody></table>
-        {!filtered.length && <div className="empty-state"><span><Search size={19} /></span><b>Data tidak ditemukan</b><p>Coba kata kunci lain atau hapus pencarian.</p></div>}</div>
-      <div className="pagination"><span>Menampilkan {filtered.length ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, filtered.length)} dari {filtered.length} data</span><div className="pagination-controls"><button aria-label="Halaman sebelumnya" disabled={currentPage <= 1} onClick={() => setCurrentPage(currentPage - 1)}><ChevronLeft size={15} /></button><PageJump key={currentPage} page={currentPage} pageCount={pageCount} onPageChange={setCurrentPage} /><button aria-label="Halaman berikutnya" disabled={currentPage >= pageCount} onClick={() => setCurrentPage(currentPage + 1)}><ChevronRight size={15} /></button></div></div>
+        <tbody>{pageRows.map((row) => <tr key={row._id}>{config.columns.map(([key]) => <td key={key} className={key === "kode" ? "code" : ""}>{["status"].includes(key) ? <Badge>{row[key]}</Badge> : key === "nama" ? <div className="person-cell"><span>{(row[key] || "?").charAt(0)}</span><b>{row[key]}</b></div> : row[key]}</td>)}<td><ActionMenu onDetail={() => void openDetail(row)} onEdit={() => openForm("edit", row)} onDelete={() => setDeleteRow(row)} /></td></tr>)}</tbody></table>
+        {!filtered.length && <div className="empty-state"><span><Search size={19} /></span><b>{loading ? "Memuat data..." : "Data tidak ditemukan"}</b><p>{loading ? "Mengambil data dari database." : "Coba kata kunci lain atau tambahkan data baru."}</p></div>}</div>
+      <div className="pagination"><span>Menampilkan {totalCount ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, totalCount)} dari {totalCount} data</span><div className="pagination-controls"><button aria-label="Halaman sebelumnya" disabled={currentPage <= 1} onClick={() => setCurrentPage(currentPage - 1)}><ChevronLeft size={15} /></button><PageJump key={currentPage} page={currentPage} pageCount={pageCount} onPageChange={setCurrentPage} /><button aria-label="Halaman berikutnya" disabled={currentPage >= pageCount} onClick={() => setCurrentPage(currentPage + 1)}><ChevronRight size={15} /></button></div></div>
     </div>
-    {modal && <Modal title={`${modal.type === "add" ? "Tambah" : modal.type === "edit" ? "Edit" : "Detail"} ${config.title.replace("Data ", "")}`} detail={modal.type === "detail"} onClose={() => setModal(null)} onSave={() => { setModal(null); notify("Perubahan berhasil disimpan"); }}>
-      {modal.type === "detail" ? <div className="detail-list">{Object.entries(modal.row || {}).map(([k, v]) => <div key={k}><span>{k.replace(/^\w/, (c) => c.toUpperCase())}</span><b>{v}</b></div>)}</div> : <FormFields page={page} />}
+    {modal && <Modal title={`${modal.type === "add" ? "Tambah" : modal.type === "edit" ? "Edit" : "Detail"} ${config.title.replace("Data ", "")}`} detail={modal.type === "detail"} onClose={() => setModal(null)} onSave={save}>
+      {modal.type === "detail" ? <EntityDetails page={page} row={modal.row} /> : lookupsLoading ? <div className="empty-state">Memuat pilihan formulir...</div> : <FormFields page={page} initial={modal.type === "edit" ? modal.row?._raw : undefined} customers={lookups.customers} orders={lookups.orders} />}
     </Modal>}
-    {deleteRow && <Modal title="Hapus data ini?" onClose={() => setDeleteRow(null)} onSave={remove}><div className="confirm-box"><span><Trash2 size={22} /></span><p>Data yang telah dihapus tidak dapat dikembalikan. Pastikan data yang dipilih sudah benar.</p></div></Modal>}
+    {deleteRow && <Modal title="Hapus data ini?" submitLabel="Hapus data" pendingLabel="Menghapus..." onClose={() => setDeleteRow(null)} onSave={remove}><div className="confirm-box"><span><Trash2 size={22} /></span><p>Data yang telah dihapus tidak dapat dikembalikan. Pastikan data yang dipilih sudah benar.</p></div></Modal>}
   </>;
 }
 
+function normalizeOrder(item: any): Row {
+  return { _id: item.id, _raw: item, kode: item.order_code, nama: item.customer?.name || "—", pesan: displayDate(item.order_date), selesai: displayDate(item.due_date), total: currency(item.total_amount), kerja: item.work_status, ambil: item.pickup_status, bayar: item.payment?.payment_status || "Belum Bayar" };
+}
+function OrderFormFields({ customers, services }: { customers: any[]; services: any[] }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const [customerId, setCustomerId] = useState("");
+  const [items, setItems] = useState([{ key: 0, garmentName: "", serviceId: "", measurementId: "", quantity: 1 }]);
+  const [nextItemKey, setNextItemKey] = useState(1);
+  const [measurements, setMeasurements] = useState<any[]>([]);
+  const customerChoices = customers.map((item) => ({ item, label: `${item.customer_code} · ${item.name}` }));
+  const serviceChoices = services.filter((item) => item.is_active).map((item) => ({ item, label: `${item.service_name} · ${currency(item.default_price)}` }));
+  const measurementLabel = (item: any) => `${displayDate(item.measurement_date)} · #${item.id} · Dada ${item.chest_cm || "—"} cm · Pinggang ${item.waist_cm || "—"} cm`;
+  const totalAmount = items.reduce((sum, item) => sum + Number(serviceChoices.find((choice) => String(choice.item.id) === item.serviceId)?.item.default_price || 0) * item.quantity, 0);
+  useEffect(() => {
+    setItems((current) => current.map((item) => ({ ...item, measurementId: "" })));
+    if (!customerId) { setMeasurements([]); return; }
+    let active = true;
+    apiRequest<any>(`/measurements?customer_id=${encodeURIComponent(customerId)}&per_page=100`).then((response) => {
+      if (!active) return;
+      const customerMeasurements = response.data || [];
+      setMeasurements(customerMeasurements);
+      const latestMeasurementId = customerMeasurements[0]?.id ? String(customerMeasurements[0].id) : "";
+      setItems((current) => current.map((item) => ({ ...item, measurementId: latestMeasurementId })));
+    }).catch(() => { if (active) setMeasurements([]); });
+    return () => { active = false; };
+  }, [customerId]);
+  return <div className="form-grid order-create-form">
+    <section className="order-form-section span-2">
+      <div className="order-section-heading"><b>Informasi pesanan</b><span>Pilih pelanggan dan jadwal pengerjaan.</span></div>
+      <div className="order-header-fields">
+        <label><span>Pelanggan</span><CustomDropdown label="Pilih pelanggan" name="customer_id" options={["Pilih pelanggan", ...customerChoices.map((choice) => choice.label)]} optionValues={["", ...customerChoices.map((choice) => choice.item.id)]} value={customerChoices.find((choice) => String(choice.item.id) === customerId)?.label || "Pilih pelanggan"} onChange={(label) => setCustomerId(String(customerChoices.find((choice) => choice.label === label)?.item.id || ""))} /></label>
+        <label><span>Tanggal pesanan</span><input name="order_date" type="date" defaultValue={today} required /></label>
+        <label><span>Tanggal selesai</span><input name="due_date" type="date" /></label>
+        <label className="order-notes-field"><span>Catatan pekerjaan</span><textarea name="notes" placeholder="Detail model atau kebutuhan pelanggan" /></label>
+      </div>
+    </section>
+    <div className="order-items span-2">
+      <input type="hidden" name="detail_count" value={items.length} />
+      <div className="order-items-heading"><div><b>Daftar pakaian</b><small>Tambahkan satu baris untuk setiap pakaian atau layanan.</small></div><span>{items.length} item</span></div>
+      {items.map((item, index) => {
+        const field = `details.${index}`;
+        const service = serviceChoices.find((choice) => String(choice.item.id) === item.serviceId)?.item;
+        const unitPrice = Number(service?.default_price || 0);
+        const measurement = measurements.find((entry) => String(entry.id) === item.measurementId);
+        const serviceLabel = serviceChoices.find((choice) => String(choice.item.id) === item.serviceId)?.label || "Pilih layanan";
+        return <div className="order-item-card" key={item.key}>
+          <div className="order-item-title"><b>Pakaian {index + 1}</b>{items.length > 1 && <button type="button" className="order-item-remove" aria-label={`Hapus pakaian ${index + 1}`} onClick={() => setItems((current) => current.filter((entry) => entry.key !== item.key))}><Trash2 size={15} /></button>}</div>
+          <div className="order-item-fields">
+            <label><span>Nama pakaian</span><input name={`${field}.garment_name`} value={item.garmentName} onChange={(event) => setItems((current) => current.map((entry) => entry.key === item.key ? { ...entry, garmentName: event.target.value } : entry))} required placeholder="Contoh: Kebaya modern" /></label>
+            <label><span>Layanan</span><CustomDropdown label={`Layanan pakaian ${index + 1}`} name={`${field}.service_id`} options={["Pilih layanan", ...serviceChoices.map((choice) => choice.label)]} optionValues={["", ...serviceChoices.map((choice) => choice.item.id)]} value={serviceLabel} onChange={(label) => setItems((current) => current.map((entry) => entry.key === item.key ? { ...entry, serviceId: String(serviceChoices.find((choice) => choice.label === label)?.item.id || "") } : entry))} /></label>
+            <label><span>Ukuran pelanggan</span><CustomDropdown label={`Ukuran pakaian ${index + 1}`} name={`${field}.measurement_id`} options={["Tanpa data ukuran", ...measurements.map(measurementLabel)]} optionValues={["", ...measurements.map((entry) => entry.id)]} value={measurement ? measurementLabel(measurement) : "Tanpa data ukuran"} onChange={(label) => { const match = measurements.find((entry) => measurementLabel(entry) === label); setItems((current) => current.map((entry) => entry.key === item.key ? { ...entry, measurementId: String(match?.id || "") } : entry)); }} /></label>
+            <label><span>Jumlah</span><input name={`${field}.quantity`} type="number" min="1" value={item.quantity} onChange={(event) => setItems((current) => current.map((entry) => entry.key === item.key ? { ...entry, quantity: Math.max(1, Number(event.target.value) || 1) } : entry))} required /></label>
+          </div>
+          <div className="order-item-price"><span>Harga layanan <b>{service ? currency(unitPrice) : "Pilih layanan"}</b></span><span>Subtotal <b>{currency(unitPrice * item.quantity)}</b></span></div>
+          <input type="hidden" name={`${field}.unit_price`} value={service ? unitPrice : ""} />
+        </div>;
+      })}
+      <Button secondary icon={Plus} onClick={() => { setItems((current) => [...current, { key: nextItemKey, garmentName: "", serviceId: "", measurementId: measurements[0]?.id ? String(measurements[0].id) : "", quantity: 1 }]); setNextItemKey((key) => key + 1); }}>Tambah pakaian</Button>
+    </div>
+    {customerId && measurements.length === 0 && <p className="order-measurement-note span-2">Pelanggan ini belum memiliki data ukuran. Pesanan tetap dapat dibuat, atau tambahkan ukuran dari menu Data Ukuran.</p>}
+    <div className="order-total span-2"><span>Total biaya · {items.length} item</span><strong>{currency(totalAmount)}</strong></div>
+  </div>;
+}
 function OrdersPage({ notify }: { notify: (s: string) => void }) {
   const [currentPage, setCurrentPage] = useState(1);
-  const orderPageCount = Math.ceil(56 / 10);
-  const [modal, setModal] = useState<null | "add" | "detail" | "status" | "label">(null);
-  const [selected, setSelected] = useState(orders[0]);
-  const open = (type: "detail" | "status", row: Row) => { setSelected(row); setModal(type); };
+  const [total, setTotal] = useState(0);
+  const [stats, setStats] = useState({ waiting: 0, processing: 0, done: 0 });
+  const [rows, setRows] = useState<Row[]>([]);
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [services, setServices] = useState<any[]>([]);
+  const [formOptionsLoading, setFormOptionsLoading] = useState(false);
+  const [formOptionsLoaded, setFormOptionsLoaded] = useState(false);
+  const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("Semua Status");
+  const [modal, setModal] = useState<null | "add" | "detail" | "status" | "edit" | "label">(null);
+  const [selected, setSelected] = useState<Row>({ _raw: {}, kode: "", nama: "", pesan: "", kerja: "Menunggu", ambil: "Belum Diambil", bayar: "Belum Bayar" });
+  const [deleteRow, setDeleteRow] = useState<Row | null>(null);
+  const [loading, setLoading] = useState(true);
+  const pageCount = Math.max(1, Math.ceil(total / 10));
+  const loadRows = async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ page: String(currentPage), per_page: "10" });
+      if (debouncedQuery.trim()) params.set("search", debouncedQuery.trim());
+      if (statusFilter !== "Semua Status") params.set("status", statusFilter);
+      const response = await apiRequest<any>(`/orders?${params}`);
+      setRows((response.data || []).map(normalizeOrder)); setTotal(response.meta?.total || 0);
+      if (response.stats) setStats(response.stats);
+    } catch (error) { notify(error instanceof Error ? error.message : "Pesanan gagal dimuat."); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => {
+    void loadRows();
+  }, [currentPage, debouncedQuery, statusFilter]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { setCurrentPage(1); setDebouncedQuery(query); }, 280);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+  const openAdd = () => {
+    setModal("add");
+    if (formOptionsLoaded || formOptionsLoading) return;
+    setFormOptionsLoading(true);
+    apiRequest<any>("/form-options").then((response) => { setCustomers(response.customers || []); setServices((response.services || []).filter((service: any) => service.is_active)); setFormOptionsLoaded(true); }).catch((error) => notify(error instanceof Error ? error.message : "Pilihan formulir gagal dimuat.")).finally(() => setFormOptionsLoading(false));
+  };
+  const open = async (type: "detail" | "status" | "edit", row: Row) => {
+    if (type === "detail") {
+      try { const response = await apiRequest<any>(`/orders/${row._id}`); setSelected(normalizeOrder(response.data)); }
+      catch (error) { notify(error instanceof Error ? error.message : "Detail pesanan gagal dimuat."); return; }
+    } else setSelected(row);
+    setModal(type);
+  };
+  const save = async (form: FormData) => {
+    const values = Object.fromEntries(form.entries());
+    try {
+      if (modal === "add") {
+        const detailCount = Number(values.detail_count);
+        const details = Array.from({ length: detailCount }, (_, index) => ({ service_id: Number(values[`details.${index}.service_id`]), measurement_id: values[`details.${index}.measurement_id`] ? Number(values[`details.${index}.measurement_id`]) : null, garment_name: values[`details.${index}.garment_name`], quantity: Number(values[`details.${index}.quantity`]), unit_price: Number(values[`details.${index}.unit_price`]), notes: values.notes }));
+        const body = { customer_id: Number(values.customer_id), order_date: values.order_date, due_date: values.due_date || null, notes: values.notes, details };
+        await apiRequest("/orders", { method: "POST", body: JSON.stringify(body) });
+      } else {
+        await apiRequest(`/orders/${selected._id}`, { method: "PUT", body: JSON.stringify({ due_date: values.due_date || null, work_status: values.work_status, pickup_status: values.pickup_status }) });
+      }
+      await loadRows(); setModal(null); notify("Pesanan berhasil disimpan ke database.");
+    } catch (error) { notify(error instanceof Error ? error.message : "Pesanan gagal disimpan."); }
+  };
+  const remove = async () => {
+    if (!deleteRow) return;
+    try { await apiRequest(`/orders/${deleteRow._id}`, { method: "DELETE" }); await loadRows(); setDeleteRow(null); notify("Pesanan berhasil dihapus dari database."); }
+    catch (error) { notify(error instanceof Error ? error.message : "Pesanan gagal dihapus."); }
+  };
   return <>
-    <div className="page-heading"><div><h1>Data Pesanan</h1><p>Kelola seluruh pesanan dan status pengerjaan AYA Tailor.</p></div><Button icon={Plus} onClick={() => setModal("add")}>Tambah Pesanan</Button></div>
-    <div className="order-stats">
-      <StatCard label="Total Pesanan" value="56" icon={ClipboardList} />
-      <StatCard label="Pesanan Menunggu" value="12" icon={CalendarDays} tone="amber" />
-      <StatCard label="Sedang Diproses" value="18" icon={Activity} tone="blue" />
-      <StatCard label="Pesanan Selesai" value="24" icon={Check} tone="teal" />
-    </div>
+    <div className="page-heading"><div><h1>Data Pesanan</h1><p>Kelola seluruh pesanan dan status pengerjaan AYA Tailor.</p></div><Button icon={Plus} onClick={openAdd}>Tambah Pesanan</Button></div>
+    <div className="order-stats"><StatCard label="Total Pesanan" value={String(total)} icon={ShoppingBag} /><StatCard label="Pesanan Menunggu" value={String(stats.waiting)} icon={Time} tone="amber" /><StatCard label="Sedang Diproses" value={String(stats.processing)} icon={Scissors} tone="blue" /><StatCard label="Pesanan Selesai" value={String(stats.done)} icon={CheckboxCircle} tone="teal" /></div>
     <div className="glass-card data-panel">
-      <div className="table-tools"><div className="search-box"><Search size={17} /><input placeholder="Cari kode atau pelanggan..." /></div><div className="filter-group"><CustomDropdown label="Filter status pesanan" defaultValue="Semua Status" options={["Semua Status", "Menunggu", "Diproses", "Selesai", "Dibatalkan"]} /><div className="filter-dropdown-with-icon"><CalendarDays size={16} /><CustomDropdown label="Periode pesanan" defaultValue="Bulan Ini" options={["Bulan Ini", "Bulan Lalu", "Tahun Ini"]} /></div></div></div>
+      <div className="table-tools"><div className="search-box"><Search size={17} /><input value={query} onChange={(event) => { setQuery(event.target.value); setCurrentPage(1); }} placeholder="Cari kode atau pelanggan..." /></div><div className="filter-group"><CustomDropdown label="Filter status pesanan" value={statusFilter} onChange={(value) => { setStatusFilter(value); setCurrentPage(1); }} options={["Semua Status", "Menunggu", "Diproses", "Selesai", "Dibatalkan"]} /></div></div>
       <div className="table-scroll" role="region" aria-label="Tabel pesanan" tabIndex={0}><table><thead><tr><th>Kode Pesanan</th><th>Pelanggan</th><th>Tanggal Pesanan</th><th>Tanggal Selesai</th><th>Total Biaya</th><th>Pengerjaan</th><th>Pengambilan</th><th>Pembayaran</th><th>Aksi</th></tr></thead>
-        <tbody>{orders.map((r) => <tr key={r.kode}><td className="code">{r.kode}</td><td><b>{r.nama}</b></td><td>{r.pesan}</td><td>{r.selesai}</td><td><b>{r.total}</b></td><td><button className="clean" onClick={() => open("status", r)}><Badge>{r.kerja}</Badge></button></td><td><Badge>{r.ambil}</Badge></td><td><Badge>{r.bayar}</Badge></td><td><div className="actions"><button onClick={() => open("detail", r)}><Eye size={16} /></button><button onClick={() => { setSelected(r); setModal("add"); }}><Pencil size={16} /></button><button className="danger"><Trash2 size={16} /></button></div></td></tr>)}</tbody></table></div>
-      <div className="pagination"><span>Menampilkan {(currentPage - 1) * 10 + 1}–{Math.min(currentPage * 10, 56)} dari 56 pesanan</span><div className="pagination-controls"><button aria-label="Halaman sebelumnya" disabled={currentPage <= 1} onClick={() => setCurrentPage(currentPage - 1)}><ChevronLeft size={15} /></button><PageJump key={currentPage} page={currentPage} pageCount={orderPageCount} onPageChange={setCurrentPage} /><button aria-label="Halaman berikutnya" disabled={currentPage >= orderPageCount} onClick={() => setCurrentPage(currentPage + 1)}><ChevronRight size={15} /></button></div></div>
+        <tbody>{rows.map((row) => <tr key={row._id}><td className="code">{row.kode}</td><td><b>{row.nama}</b></td><td>{row.pesan}</td><td>{row.selesai}</td><td><b>{row.total}</b></td><td><button className="clean" onClick={() => void open("status", row)}><Badge>{row.kerja}</Badge></button></td><td><Badge>{row.ambil}</Badge></td><td><Badge>{row.bayar}</Badge></td><td><div className="actions"><button aria-label="Lihat pesanan" onClick={() => void open("detail", row)}><Eye size={16} /></button><button aria-label="Edit pesanan" onClick={() => void open("edit", row)}><Pencil size={16} /></button><button className="danger" aria-label="Hapus pesanan" onClick={() => setDeleteRow(row)}><Trash2 size={16} /></button></div></td></tr>)}</tbody></table>
+        {!rows.length && <div className="empty-state"><span><Search size={19} /></span><b>{loading ? "Memuat data..." : "Belum ada pesanan"}</b><p>{loading ? "Mengambil pesanan dari database." : "Tambahkan pesanan untuk mulai mencatat pekerjaan."}</p></div>}
+      </div>
+      <div className="pagination"><span>Menampilkan {total ? (currentPage - 1) * 10 + 1 : 0}–{Math.min(currentPage * 10, total)} dari {total} pesanan</span><div className="pagination-controls"><button aria-label="Halaman sebelumnya" disabled={currentPage <= 1} onClick={() => setCurrentPage(currentPage - 1)}><ChevronLeft size={15} /></button><PageJump key={currentPage} page={currentPage} pageCount={pageCount} onPageChange={setCurrentPage} /><button aria-label="Halaman berikutnya" disabled={currentPage >= pageCount} onClick={() => setCurrentPage(currentPage + 1)}><ChevronRight size={15} /></button></div></div>
     </div>
-    {modal === "add" && <Modal title="Form Pesanan" onClose={() => setModal(null)} onSave={() => { setModal(null); notify("Pesanan berhasil disimpan"); }}><div className="form-grid">
-      {[["Pilih pelanggan", "Siti Rahma"], ["Pilih layanan", "Pembuatan Pakaian"], ["Nama pakaian", "Kebaya modern"], ["Jumlah", "1"], ["Tanggal pemesanan", "26/05/2025"], ["Tanggal selesai", "02/06/2025"], ["Harga satuan", "Rp250.000"], ["Subtotal", "Rp250.000"], ["Deskripsi pekerjaan", "Detail model dan kebutuhan pelanggan"], ["Catatan", "Catatan khusus"]].map(([l, p]) => <label className={l.includes("Deskripsi") || l === "Catatan" ? "span-2" : ""} key={l}><span>{l}</span>{l.includes("Deskripsi") || l === "Catatan" ? <textarea placeholder={p} /> : <input placeholder={p} />}</label>)}
-      <div className="order-total span-2"><span>Total Biaya</span><strong>Rp250.000</strong></div>
-    </div></Modal>}
-    {modal === "detail" && <Modal title="Detail Pesanan" detail onClose={() => setModal(null)}><div className="order-detail-head"><div><p>Kode Pesanan</p><strong>{selected.kode}</strong></div><Button icon={Printer} secondary onClick={() => setModal("label")}>Cetak Label</Button></div><div className="detail-list"><div><span>Pelanggan</span><b>{selected.nama}</b></div><div><span>Nama Pakaian</span><b>Kebaya Modern</b></div><div><span>Layanan</span><b>Pembuatan Pakaian</b></div><div><span>Total Biaya</span><b>{selected.total}</b></div><div><span>Pengerjaan</span><Badge>{selected.kerja}</Badge></div><div><span>Pembayaran</span><Badge>{selected.bayar}</Badge></div></div></Modal>}
-    {modal === "status" && <Modal title="Perbarui Status Pesanan" onClose={() => setModal(null)} onSave={() => { setModal(null); notify("Status pesanan berhasil diperbarui"); }}><div className="form-grid"><label><span>Status pengerjaan</span><CustomDropdown label="Status pengerjaan" defaultValue={selected.kerja} options={["Menunggu", "Diproses", "Selesai", "Dibatalkan"]} /></label><label><span>Status pengambilan</span><CustomDropdown label="Status pengambilan" defaultValue={selected.ambil} options={["Belum Diambil", "Sudah Diambil"]} disabledOptions={selected.kerja !== "Selesai" || selected.bayar !== "Lunas" ? ["Sudah Diambil"] : []} /></label></div><div className="info-callout"><Activity size={18} /><p>Pesanan hanya dapat ditandai <b>Sudah Diambil</b> jika pengerjaan sudah selesai dan pembayaran sudah lunas.</p></div></Modal>}
+    {modal === "add" && <Modal title="Tambah Pesanan" wide submitLabel="Simpan Pesanan" onClose={() => setModal(null)} onSave={save}>{formOptionsLoading ? <div className="empty-state">Memuat pelanggan dan layanan...</div> : <OrderFormFields customers={customers} services={services} />}</Modal>}
+    {(modal === "edit" || modal === "status") && <Modal title={modal === "edit" ? "Edit Pesanan" : "Perbarui Status Pesanan"} onClose={() => setModal(null)} onSave={save}><div className="form-grid"><label><span>Status pengerjaan</span><CustomDropdown name="work_status" label="Status pengerjaan" defaultValue={selected.kerja} options={["Menunggu", "Diproses", "Selesai", "Dibatalkan"]} /></label><label><span>Status pengambilan</span><CustomDropdown name="pickup_status" label="Status pengambilan" defaultValue={selected.ambil} options={["Belum Diambil", "Sudah Diambil"]} /></label><label><span>Tanggal selesai</span><input type="date" name="due_date" defaultValue={selected._raw.due_date?.slice(0, 10) || ""} /></label></div><div className="info-callout"><Activity size={18} /><p>Pesanan hanya dapat ditandai <b>Sudah Diambil</b> jika pengerjaan sudah selesai dan pembayaran sudah lunas.</p></div></Modal>}
+    {modal === "detail" && <Modal title="Detail Pesanan" detail onClose={() => setModal(null)}><div className="order-detail-head"><div><p>Kode Pesanan</p><strong>{selected.kode}</strong></div><Button icon={Printer} secondary onClick={() => setModal("label")}>Cetak Label</Button></div><div className="detail-list"><div><span>Pelanggan</span><b>{selected.nama}</b></div>{(selected._raw.details || []).map((detail: any) => <div key={detail.id}><span>{detail.garment_name} · {detail.service?.service_name || "Layanan"}{detail.measurement ? ` · Ukuran ${displayDate(detail.measurement.measurement_date)}` : ""}</span><b>{detail.quantity} × {currency(detail.unit_price)}{detail.measurement ? ` · ${measurementSummary(detail.measurement)}` : ""}</b></div>)}{!(selected._raw.details || []).some((detail: any) => detail.measurement_id) && <div><span>Data ukuran</span><b>Belum ada ukuran terhubung ke pesanan ini</b></div>}<div><span>Total Biaya</span><b>{selected.total}</b></div><div><span>Tanggal pesanan</span><b>{selected.pesan}</b></div><div><span>Tanggal selesai</span><b>{selected.selesai}</b></div><div><span>Pengerjaan</span><Badge>{selected.kerja}</Badge></div><div><span>Pengambilan</span><Badge>{selected.ambil}</Badge></div><div><span>Pembayaran</span><Badge>{selected.bayar}</Badge></div></div></Modal>}
     {modal === "label" && <LabelModal order={selected} onClose={() => setModal(null)} notify={notify} />}
+    {deleteRow && <Modal title="Hapus pesanan ini?" submitLabel="Hapus pesanan" pendingLabel="Menghapus..." onClose={() => setDeleteRow(null)} onSave={remove}><div className="confirm-box"><span><Trash2 size={22} /></span><p>Pesanan dengan status lunas atau pemasukan terkait tidak dapat dihapus agar riwayat transaksi tetap utuh.</p></div></Modal>}
   </>;
 }
 
 function LabelModal({ order, onClose, notify }: { order: Row; onClose: () => void; notify: (s: string) => void }) {
-  return <div className="modal-backdrop"><div className="modal label-modal"><div className="modal-head"><div><p className="eyebrow">PREVIEW THERMAL</p><h2>Label Identitas Pakaian</h2></div><button type="button" aria-label="Tutup preview label" onClick={onClose}><X size={20} /></button></div><div className="label-stage">
+  const modalRoot = document.querySelector(".app-shell") || document.body;
+  return createPortal(<div className="modal-backdrop" onMouseDown={onClose}><div className="modal label-modal" role="dialog" aria-modal="true" aria-labelledby="aywise-label-title" onMouseDown={(event) => event.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">PREVIEW THERMAL</p><h2 id="aywise-label-title">Label Identitas Pakaian</h2></div><button type="button" aria-label="Tutup preview label" onClick={onClose}><X size={20} /></button></div><div className="label-stage">
     <div className="thermal-label"><div className="thermal-brand"><BrandSymbol size={22} /><div><strong>AYA TAILOR</strong><span>IDENTITAS PAKAIAN</span></div></div><div className="thermal-code">{order.kode}</div><dl><div><dt>Pelanggan</dt><dd>{order.nama}</dd></div><div><dt>Pakaian</dt><dd>Kebaya Modern</dd></div><div><dt>Layanan</dt><dd>Pembuatan Pakaian</dd></div><div><dt>Tgl. Pesanan</dt><dd>{order.pesan}</dd></div></dl><p className="thermal-note">Simpan label ini bersama pakaian</p></div>
-  </div><div className="modal-foot"><Button secondary onClick={onClose} icon={Eye}>Preview Label</Button><Button icon={Printer} onClick={() => notify("Label siap dikirim ke printer thermal")}>Cetak Label</Button></div></div></div>;
+  </div><div className="modal-foot"><Button secondary onClick={onClose} icon={Eye}>Preview Label</Button><Button icon={Printer} onClick={() => notify("Label siap dikirim ke printer thermal")}>Cetak Label</Button></div></div></div>, modalRoot);
 }
 
 function ReportsPage() {
+  const [selectedMonth, setSelectedMonth] = useState(() => currentMonthRange().from.slice(0, 7));
+  const [month, setMonth] = useState(selectedMonth);
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => { let active = true; setLoading(true); apiRequest<any>(`/dashboard?month=${month}`).then((response) => { if (active) setData(response.data); }).catch(() => { if (active) setData(null); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [month]);
+  const stats = data?.stats;
+  const trends: TrendPoint[] = data?.trends || [];
+  const monthText = new Date(`${month}-01T00:00:00`).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
   return <>
-    <div className="page-heading"><div><h1>Laporan Usaha</h1><p>Ringkasan kinerja operasional dan keuangan AYA Tailor.</p></div><div className="heading-actions"><Button secondary icon={Printer}>Cetak Laporan</Button><Button icon={Download}>Export PDF</Button></div></div>
-    <div className="glass-card report-filter"><div><label>Periode Laporan</label><CustomDropdown label="Periode laporan" defaultValue="Bulanan" options={["Bulanan", "Tahunan"]} /></div><div><label>Bulan</label><CustomDropdown label="Bulan laporan" defaultValue="Mei" options={["Mei"]} /></div><div><label>Tahun</label><CustomDropdown label="Tahun laporan" defaultValue="2025" options={["2025"]} /></div><Button icon={Search}>Tampilkan</Button></div>
-    <div className="stat-grid"><StatCard label="Jumlah Pesanan" value="56" icon={ClipboardList} change="12%" /><StatCard label="Total Pelanggan" value="47" icon={Users} change="8%" tone="teal" /><StatCard label="Total Pendapatan" value="Rp3.425.000" icon={TrendingUp} change="18%" tone="blue" /><StatCard label="Total Pengeluaran" value="Rp267.000" icon={Wallet} tone="amber" /></div>
-    <div className="dashboard-grid report-charts"><div className="glass-card chart-panel"><PanelTitle title="Grafik Jumlah Pesanan" subtitle="Perkembangan pesanan selama Mei 2025" /><LineChart /></div><div className="glass-card chart-panel"><PanelTitle title="Arus Keuangan" subtitle="Perbandingan pemasukan dan pengeluaran" /><LineChart dual /></div></div>
-    <div className="glass-card table-panel"><PanelTitle title="Ringkasan Transaksi" subtitle="Transaksi terbaru pada periode terpilih" /><div className="table-scroll" role="region" aria-label="Ringkasan transaksi" tabIndex={0}><table><thead><tr><th>Tanggal</th><th>Referensi</th><th>Keterangan</th><th>Jenis</th><th>Nominal</th></tr></thead><tbody>{[...incomes.slice(0, 3), ...expenses.slice(0, 2)].map((r, i) => <tr key={i}><td>{r.tanggal}</td><td className="code">{r.sumber || "EXP-00" + (i + 1)}</td><td>{r.deskripsi}</td><td><Badge>{r.sumber ? "Pemasukan" : "Pengeluaran"}</Badge></td><td><b>{r.nominal}</b></td></tr>)}</tbody></table></div></div>
+    <div className="page-heading"><div><h1>Laporan Usaha</h1><p>Ringkasan kinerja operasional dan keuangan AYA Tailor.</p></div><div className="heading-actions"><Button secondary icon={Printer} onClick={() => window.print()}>Cetak Laporan</Button><Button icon={Download} onClick={() => window.print()}>Export PDF</Button></div></div>
+    <div className="glass-card report-filter"><div><label htmlFor="report-month">Periode Laporan</label><input id="report-month" type="month" value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)} /></div><Button icon={Search} disabled={loading} onClick={() => setMonth(selectedMonth)}>Tampilkan</Button></div>
+    <div className="stat-grid"><StatCard label="Jumlah Pesanan" value={loading ? "Memuat…" : stats ? String(stats?.orders ?? "—") : "—"} icon={ClipboardList} change={stats?.orders_change_percent == null ? undefined : `${stats?.orders_change_percent}%`} /><StatCard label="Total Pelanggan" value={loading ? "Memuat…" : String(stats?.customers ?? "—")} icon={Users} tone="teal" /><StatCard label="Total Pendapatan" value={loading ? "Memuat…" : stats ? idr(stats.revenue) : "—"} icon={TrendingUp} change={stats?.revenue_change_percent == null ? undefined : `${stats?.revenue_change_percent}%`} tone="blue" /><StatCard label="Total Pengeluaran" value={loading ? "Memuat…" : stats ? idr(stats.expenses) : "—"} icon={Wallet} tone="amber" /></div>
+    <div className="dashboard-grid report-charts"><div className="glass-card chart-panel"><PanelTitle title="Grafik Jumlah Pesanan" subtitle={`Perkembangan pesanan selama ${monthText}`} /><ChartSummary value={loading ? "Memuat…" : stats ? String(stats.orders) : "—"} caption="Total pesanan pada periode ini" change={stats?.orders_change_percent == null ? undefined : `${stats.orders_change_percent > 0 ? "+" : ""}${stats.orders_change_percent}%`} /><LineChart data={trends} metric="orders" /></div><div className="glass-card chart-panel"><PanelTitle title="Arus Keuangan" subtitle="Pemasukan dan pengeluaran" /><ChartSummary value={loading ? "Memuat…" : stats ? idr(stats.revenue) : "—"} caption="Total pemasukan pada periode ini" change={stats?.revenue_change_percent == null ? undefined : `${stats.revenue_change_percent > 0 ? "+" : ""}${stats.revenue_change_percent}%`} secondary={{ label: "Pengeluaran", value: loading ? "…" : stats ? idr(stats.expenses) : "—" }} /><LineChart data={trends} dual /></div></div>
+    <div className="glass-card table-panel"><PanelTitle title="Ringkasan Transaksi" subtitle={`Transaksi pada ${monthText}`} /><div className="table-scroll" role="region" aria-label="Ringkasan transaksi" tabIndex={0}><table><thead><tr><th>Tanggal</th><th>Referensi</th><th>Keterangan</th><th>Jenis</th><th>Nominal</th></tr></thead><tbody>{(data?.transactions || []).map((row: any, index: number) => <tr key={`${row.type}-${row.reference}-${index}`}><td>{displayDate(row.date)}</td><td className="code">{row.reference}</td><td>{row.description || "—"}</td><td><Badge>{row.type}</Badge></td><td><b>{idr(row.amount)}</b></td></tr>)}</tbody></table>{!loading && !data?.transactions?.length && <div className="empty-state"><b>{data ? "Belum ada transaksi pada periode ini" : "Data transaksi gagal dimuat"}</b><p>Transaksi yang tersimpan akan tampil di sini.</p></div>}</div></div>
   </>;
 }
-
-function MembershipChart() {
-  return <div className="membership"><svg viewBox="0 0 700 220" preserveAspectRatio="none"><line x1="0" x2="700" y1="195" y2="195" stroke="#94a3b8" /><line x1="0" x2="0" y1="15" y2="195" stroke="#94a3b8" /><path d="M0 20 L0 20 L210 195" fill="none" stroke="#f59e0b" strokeWidth="4" /><path d="M120 195 L340 20 L560 195" fill="none" stroke="#3b82f6" strokeWidth="4" /><path d="M450 195 L680 20 L700 20" fill="none" stroke="#0f766e" strokeWidth="4" /><line x1="390" x2="390" y1="38" y2="195" stroke="#172554" strokeDasharray="5 5" strokeWidth="2" /><circle cx="390" cy="58" r="6" fill="#172554" /></svg><div className="membership-labels"><span>Rendah</span><span>Sedang</span><span>Tinggi</span></div></div>;
-}
-
 function AnalysisPage() {
-  const [period, setPeriod] = useState("Mei 2025");
-  const hasData = period === "Mei 2025";
+  const [month, setMonth] = useState(() => currentMonthRange().from.slice(0, 7));
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => { let active = true; setLoading(true); apiRequest<any>(`/analysis?month=${month}`).then((response) => { if (active) setData(response.data); }).catch(() => { if (active) setData(null); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [month]);
+  const monthText = new Date(`${month}-01T00:00:00`).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  const memberships = data?.membership || { orders: { low: 0, medium: 0, high: 0 }, revenue: { low: 0, medium: 0, high: 0 } };
+  const output = data?.output_membership || { low: 0, medium: 0, high: 0 };
+  const categoryTone = data?.category === "Tinggi" ? "high" : data?.category === "Rendah" ? "low" : "medium";
   return <>
-    <div className="analysis-hero"><div><span className="ai-icon"><Sparkles size={22} /></span><div><p className="eyebrow">REKOMENDASI OTOMATIS</p><h1>Analisis Kondisi Usaha</h1><p>Ringkasan dan rekomendasi mengikuti data usaha pada periode yang dipilih.</p></div></div><span className="dummy-badge">Diperbarui dari data usaha</span></div>
-    <div className="analysis-input glass-card analysis-period-card"><div className="analysis-period-heading"><div><p className="eyebrow">PERIODE ANALISIS</p><h2>Pilih bulan laporan</h2><p>Hasil analisis akan diperbarui otomatis.</p></div><label className="analysis-period-select"><span className="sr-only">Periode analisis</span><CalendarDays size={17} /><CustomDropdown label="Periode analisis" className="analysis-period-dropdown" value={period} onChange={setPeriod} options={["Mei 2025", "April 2025"]} /></label></div>
-      {hasData ? <div className="analysis-period-metrics"><div><span>Jumlah Pesanan</span><strong>56</strong><small>pesanan pada Mei 2025</small></div><div><span>Total Pendapatan</span><strong>Rp3.425.000</strong><small>pendapatan pada Mei 2025</small></div><div><span>Perubahan dari bulan lalu</span><strong className="analysis-growth"><ArrowUpRight size={17} /> 12% pesanan · 18% pendapatan</strong><small>Dibandingkan dengan bulan sebelumnya</small></div></div> : <div className="analysis-no-data"><span><CalendarDays size={18} /></span><div><b>Data April 2025 belum tersedia</b><p>Rekomendasi akan muncul otomatis setelah data usaha periode ini tersedia.</p></div></div>}
+    <div className="analysis-hero"><div><span className="ai-icon"><Sparkles size={22} /></span><div><p className="eyebrow">REKOMENDASI OTOMATIS</p><h1>Analisis Kondisi Usaha</h1><p>Ringkasan dan rekomendasi mengikuti data usaha pada periode yang dipilih.</p></div></div><span className="dummy-badge">{loading ? "Memuat data…" : `Periode ${monthText}`}</span></div>
+    <div className="glass-card analysis-period-card"><div className="analysis-period-heading"><div><p className="eyebrow">PERIODE ANALISIS</p><h2>Pilih bulan laporan</h2><p>Hasil analisis diperbarui dari transaksi yang tersimpan.</p></div><label className="analysis-period-select"><span className="sr-only">Periode analisis</span><input aria-label="Bulan analisis" type="month" value={month} onChange={(event) => setMonth(event.target.value)} /></label></div>
+      {loading ? <div className="analysis-no-data">Memuat ringkasan dari database…</div> : data ? <div className="analysis-period-metrics"><div><span>Jumlah Pesanan</span><strong>{data.total_orders}</strong><small>pesanan pada {monthText}</small></div><div><span>Total Pendapatan</span><strong>{idr(data.total_revenue)}</strong><small>pemasukan tercatat</small></div><div><span>Total Pengeluaran</span><strong>{idr(data.total_expenses)}</strong><small>pengeluaran tercatat</small></div></div> : <div className="analysis-no-data"><span><CalendarDays size={18} /></span><div><b>Data analisis gagal dimuat</b><p>Periksa koneksi lalu pilih periode lagi.</p></div></div>}
     </div>
-    {hasData ? <>
+    {data && !loading && <>
       <div className="analysis-grid">
-        <div className="glass-card membership-panel"><PanelTitle title="Fungsi Keanggotaan" subtitle="Kategori berdasarkan jumlah pesanan" action={<div className="legend fuzzy"><span className="low" />Rendah <span className="medium" />Sedang <span className="high" />Tinggi</div>} /><MembershipChart /></div>
-        <div className="glass-card fuzzy-summary"><PanelTitle title="Ringkasan Fuzzifikasi" subtitle="Hasil perhitungan otomatis untuk Mei 2025" /><div className="fuzzy-bars">{[["Jumlah Pesanan", "Rendah", "0,00", 2], ["Jumlah Pesanan", "Sedang", "0,64", 64], ["Jumlah Pesanan", "Tinggi", "0,36", 36], ["Pendapatan", "Rendah", "0,00", 2], ["Pendapatan", "Sedang", "0,72", 72], ["Pendapatan", "Tinggi", "0,28", 28]].map(([a, b, v, w]) => <div key={a + b}><span>{a} • <b>{b}</b></span><div><i style={{ width: `${w}%` }} /></div><strong>{v}</strong></div>)}</div></div>
+        <div className="glass-card fuzzy-summary"><PanelTitle title="Hasil Fuzzifikasi" subtitle={`Derajat keanggotaan dari data ${monthText}`} /><div className="fuzzy-bars">{[["Jumlah Pesanan", memberships.orders], ["Pendapatan", memberships.revenue]].flatMap(([label, values]: any) => [["Rendah", "low"], ["Sedang", "medium"], ["Tinggi", "high"]].map(([title, key]) => { const value = Number(values[key] || 0); return <div key={`${label}-${key}`}><span>{label} • <b>{title}</b></span><div><i className={`membership-${key}`} style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }} /></div><strong>{value.toFixed(2).replace(".", ",")}</strong></div>; }))}</div></div>
+        <div className="glass-card fuzzy-summary"><PanelTitle title="Hasil Inferensi" subtitle="Nilai keluaran berdasarkan data periode" /><div className="fuzzy-bars">{[["Rendah", "low"], ["Sedang", "medium"], ["Tinggi", "high"]].map(([label, key]) => { const value = Number(output[key] || 0); return <div key={key}><span>Kondisi • <b>{label}</b></span><div><i className={`membership-${key}`} style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }} /></div><strong>{value.toFixed(2).replace(".", ",")}</strong></div>; })}</div></div>
       </div>
-      <div className="analysis-grid lower-analysis">
-        <div className="glass-card rule-panel"><PanelTitle title="Komposisi Aturan" subtitle="Rule base yang digunakan dalam inferensi" /><div className="rule-table-wrap" role="region" aria-label="Tabel komposisi aturan" tabIndex={0}><table className="rule-table"><thead><tr><th>Pendapatan ↓ / Pesanan →</th><th>Rendah</th><th>Sedang</th><th>Tinggi</th></tr></thead><tbody><tr><th>Rendah</th><td>Rendah</td><td>Rendah</td><td>Sedang</td></tr><tr><th>Sedang</th><td>Rendah</td><td className="highlight">Sedang</td><td>Tinggi</td></tr><tr><th>Tinggi</th><td>Sedang</td><td>Tinggi</td><td>Tinggi</td></tr></tbody></table></div><div className="inference"><span><Activity size={17} /></span><div><b>Hasil Inferensi</b><p>Kombinasi aturan dominan mengarah pada kategori kondisi <strong>SEDANG</strong>.</p></div></div></div>
-        <div className="recommendation-card analyzed"><div className="score-ring is-ready"><div><strong>68</strong><span>/ 100</span></div></div><p>HASIL DEFUZZIFIKASI · MEI 2025</p><h2>Kondisi Usaha Sedang</h2><p className="rec-text">Pesanan dan pendapatan tumbuh. Pertahankan layanan, lalu evaluasi harga dan biaya bahan untuk menjaga margin usaha.</p><div className="rec-note"><Sparkles size={17} /><span>Rekomendasi dibuat otomatis dari ringkasan pesanan dan pendapatan periode terpilih.</span></div></div>
-      </div>
-    </> : <div className="glass-card analysis-empty-period"><span><CalendarDays size={22} /></span><h2>Belum ada rekomendasi untuk periode ini</h2><p>Pilih Mei 2025 untuk melihat analisis yang tersedia, atau tambahkan data April 2025 agar rekomendasi dapat dihitung otomatis.</p></div>}
+      <div className="analysis-grid lower-analysis"><div className={`recommendation-card analyzed ${categoryTone}`} style={{ "--score-progress": `${Math.max(0, Math.min(100, Number(data.score || 0)))}%` } as React.CSSProperties}><div className="score-ring is-ready"><div><strong>{Number(data.score || 0).toLocaleString("id-ID")}</strong><span>/ 100</span></div></div><p>HASIL ANALISIS · {monthText.toUpperCase()}</p><h2>Kondisi Usaha {data.category}</h2><p className="rec-text">{data.recommendation}</p><div className="rec-note"><Sparkles size={17} /><span>Analisis dihitung dari jumlah pesanan dan pemasukan pada periode terpilih.</span></div></div></div>
+    </>}
   </>;
 }
-function Login({ onLogin }: { onLogin: () => void }) {
+function Login({ onLogin }: { onLogin: (email: string, password: string) => Promise<void> }) {
   const [show, setShow] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setError(""); setSubmitting(true);
+    try { await onLogin(email, password); } catch (failure) { setError(failure instanceof Error ? failure.message : "Gagal masuk. Coba lagi."); }
+    finally { setSubmitting(false); }
+  };
   return <div className="login-page">
-    <div className="login-brand-panel"><div className="brand-mark large"><BrandSymbol size={25} /><span>AYWISE</span></div><div className="login-visual">
-      <div className="sewing-card card-a"><Ruler size={26} /><span>Ukuran Pelanggan</span><b>Tersimpan rapi</b></div>
-      <div className="sewing-orbit"><div className="dress-form"><Shirt size={72} /></div><span className="orbit-dot one" /><span className="orbit-dot two" /></div>
-      <div className="sewing-card card-b"><TrendingUp size={26} /><span>Kinerja Usaha</span><b>Terpantau</b></div>
-    </div><div className="brand-message"><h1>Kelola usaha jahit<br />lebih mudah dan terarah.</h1><p>Dari pesanan hingga analisis usaha, semuanya dalam satu sistem.</p></div>
+    <div className="login-brand-panel"><div className="brand-mark large"><BrandSymbol size={25} /><span>AYWISE</span></div><div className="login-visual sewing-workbench"><svg viewBox="0 0 720 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Meja kerja dengan mesin jahit di bawah lampu">
+        <defs>
+          <linearGradient id="atelier-wall" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#273447" /><stop offset="1" stopColor="#171b23" /></linearGradient>
+          <linearGradient id="atelier-brick" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#526987" stopOpacity=".42" /><stop offset="1" stopColor="#101923" stopOpacity=".12" /></linearGradient>
+          <radialGradient id="atelier-glow"><stop stopColor="#f3d49b" stopOpacity=".92" /><stop offset=".36" stopColor="#d7ae72" stopOpacity=".3" /><stop offset="1" stopColor="#d7ae72" stopOpacity="0" /></radialGradient>
+          <linearGradient id="atelier-table" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#9d7955" /><stop offset="1" stopColor="#4c3b31" /></linearGradient>
+          <linearGradient id="atelier-machine" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e3e5e7" /><stop offset="1" stopColor="#778392" /></linearGradient>
+          <pattern id="atelier-bricks" width="112" height="54" patternUnits="userSpaceOnUse"><path d="M0 0H112M0 27H112M0 54H112M56 0V27M0 27V54M112 27V54" fill="none" stroke="#111a24" strokeOpacity=".62" strokeWidth="4" /><path d="M0 2H112M2 29H110" fill="none" stroke="#8192a6" strokeOpacity=".13" strokeWidth="1" /></pattern>
+          <filter id="atelier-shadow" x="-.2" y="-.3" width="1.5" height="1.7"><feGaussianBlur stdDeviation="12" /></filter>
+        </defs>
+        <rect width="720" height="500" fill="url(#atelier-wall)" />
+        <rect width="720" height="500" fill="url(#atelier-bricks)" />
+        <rect width="720" height="500" fill="url(#atelier-bricks)" opacity=".8" />
+        <ellipse cx="360" cy="180" rx="310" ry="240" fill="url(#atelier-glow)" />
+        <path d="M310 0H410L438 88H282Z" fill="#0d1117" opacity=".56" />
+        <path d="M288 72H432L416 92H304Z" fill="#35383a" />
+        <path d="M303 88H417L410 99H310Z" fill="#f0d6a8" />
+        <ellipse cx="360" cy="106" rx="92" ry="17" fill="#f4d7a5" opacity=".48" filter="url(#atelier-shadow)" />
+        <path d="M0 366H720V500H0Z" fill="#171a1f" opacity=".52" />
+        <path d="M76 342H646L624 365H95Z" fill="url(#atelier-table)" stroke="#c4a177" strokeOpacity=".55" strokeWidth="2" />
+        <path d="M118 365H146L134 500H108Z" fill="#493b32" /><path d="M580 365H608L622 500H596Z" fill="#493b32" />
+        <path d="M75 342H646" stroke="#d8bd96" strokeOpacity=".6" strokeWidth="3" />
+        <ellipse cx="366" cy="344" rx="185" ry="18" fill="#06090e" opacity=".35" />
+        <path d="M220 320H548V341H220Z" fill="#707b87" stroke="#d4d8dc" strokeWidth="2" />
+        <path d="M255 319V220C255 194 274 176 300 176H408C450 176 473 200 482 238L500 291H442V265C442 246 429 235 411 235H386V319Z" fill="url(#atelier-machine)" stroke="#f1f2f3" strokeWidth="3" />
+        <path d="M287 213H397C423 213 434 229 438 250L442 281H385V259H347V319H287Z" fill="#28323e" stroke="#aeb8c3" strokeWidth="2" />
+        <path d="M385 258H443V319H385Z" fill="#8995a2" />
+        <path d="M431 268V318" stroke="#e7e8e9" strokeWidth="3" />
+        <path d="M430 318L422 331" stroke="#e7e8e9" strokeWidth="2" />
+        <path d="M392 307H439" stroke="#c7cdd3" strokeWidth="3" />
+        <circle cx="469" cy="215" r="25" fill="#596574" stroke="#e5e7e9" strokeWidth="4" /><circle cx="469" cy="215" r="7" fill="#cad0d6" />
+        <path d="M319 176V146H353V176" fill="#c8cdd2" stroke="#eef0f1" strokeWidth="2" />
+        <path d="M325 145V128H347V145M322 127H350L346 118H326Z" fill="#8793a0" stroke="#d8dce0" strokeWidth="2" />
+        <path d="M336 118V95C336 90 340 88 344 89" fill="none" stroke="#ead6b2" strokeWidth="2" />
+        <rect x="298" y="326" width="116" height="8" rx="3" fill="#d5d9dd" />
+        <path d="M151 337C183 318 206 321 229 337L218 344H145Z" fill="#8195b6" />
+        <path d="M152 336C174 332 195 334 218 341" fill="none" stroke="#d4dceb" strokeOpacity=".8" strokeWidth="2" />
+        <path d="M514 335C547 322 574 325 600 342H505Z" fill="#343c48" />
+        <path d="M520 333L546 328L570 335" fill="none" stroke="#829bc3" strokeWidth="2" />
+        <path d="M92 350H631" stroke="#f0d6a8" strokeOpacity=".4" strokeWidth="2" />
+      </svg></div><div className="brand-message"><h1>Kelola usaha jahit<br />lebih mudah dan terarah.</h1><p>Dari pesanan hingga analisis usaha, semuanya dalam satu sistem.</p></div>
     </div>
-    <div className="login-form-panel"><div className="mobile-brand"><div className="brand-mark dark"><BrandSymbol size={22} /><span>AYWISE</span></div></div><form onSubmit={(e) => { e.preventDefault(); onLogin(); }}><p className="eyebrow">SELAMAT DATANG</p><h2>Masuk ke AYWISE</h2><p>Sistem Informasi Manajemen Usaha Jahit</p><label><span>Username</span><div className="login-input"><UserRound size={18} /><input placeholder="Masukkan username" defaultValue="aya.tailor" /></div></label><label><span>Password</span><div className="login-input"><Settings size={18} /><input type={show ? "text" : "password"} placeholder="Masukkan password" defaultValue="aywise123" /><button type="button" onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label><div className="login-options"><label><input type="checkbox" defaultChecked /> Ingat saya</label><button type="button">Lupa password?</button></div><button className="login-button">Masuk ke Dashboard <ChevronRight size={18} /></button><small>Gunakan akun pemilik AYA Tailor untuk melanjutkan.</small></form><p className="copyright">© 2025 AYWISE • AYA Tailor</p></div>
+    <div className="login-form-panel"><div className="mobile-brand"><div className="brand-mark dark"><BrandSymbol size={22} /><span>AYWISE</span></div></div><form onSubmit={submit}><p className="eyebrow">SELAMAT DATANG</p><h2>Masuk ke AYWISE</h2><p>Sistem Informasi Manajemen Usaha Jahit</p><label><span>Email</span><div className="login-input"><UserRound size={18} /><input type="email" autoComplete="username" placeholder="Email pemilik usaha" value={email} onChange={(event) => setEmail(event.target.value)} required /></div></label><label><span>Password</span><div className="login-input"><LockKeyhole size={18} /><input type={show ? "text" : "password"} autoComplete="current-password" placeholder="Masukkan password" value={password} onChange={(event) => setPassword(event.target.value)} required /><button type="button" aria-label={show ? "Sembunyikan password" : "Tampilkan password"} onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label><div className="login-options"><label><input type="checkbox" /> Ingat saya</label><button type="button">Lupa password?</button></div>{error && <p className="login-error" role="alert">{error}</p>}<button className="login-button" disabled={submitting}>{submitting ? "Memeriksa akun..." : "Masuk ke Dashboard"} {!submitting && <ChevronRight size={18} />}</button><small>Gunakan akun pemilik AYA Tailor untuk melanjutkan.</small></form><p className="copyright">© 2025 AYWISE • AYA Tailor</p></div>
   </div>;
 }
 
@@ -428,37 +730,61 @@ function PageSkeleton({ dashboard }: { dashboard: boolean }) {
 }
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(false);
+  const [user, setUser] = useState<{ id: number; name: string; email: string } | null>(null);
   const [page, setPage] = useState<PageKey>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [toast, setToast] = useState("");
   const [pageLoading, setPageLoading] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => window.localStorage.getItem("aywise-theme") === "dark");
+  const [authReady, setAuthReady] = useState(false);
   const currentLabel = useMemo(() => navItems.find((n) => n.key === page)?.label || "Dashboard", [page]);
   const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 2600); };
+  useEffect(() => { window.localStorage.setItem("aywise-theme", darkMode ? "dark" : "light"); }, [darkMode]);
+  useEffect(() => {
+    if (!window.sessionStorage.getItem("aywise-api-token")) { setAuthReady(true); return; }
+    apiRequest<{ data: { id: number; name: string; email: string } }>("/me").then((response) => { setUser(response.data); setLoggedIn(true); }).catch(() => window.sessionStorage.removeItem("aywise-api-token")).finally(() => setAuthReady(true));
+  }, []);
   useEffect(() => {
     if (!loggedIn || !pageLoading) return;
-    const timer = window.setTimeout(() => setPageLoading(false), 520);
+    const timer = window.setTimeout(() => setPageLoading(false), 420);
     return () => window.clearTimeout(timer);
   }, [loggedIn, pageLoading, page]);
-  if (!loggedIn) return <Login onLogin={() => { setPageLoading(true); setLoggedIn(true); }} />;
-  const navigate = (key: PageKey) => { setPage(key); setPageLoading(true); setSidebarOpen(false); };
-  return <div className={sidebarExpanded ? "app-shell sidebar-expanded" : "app-shell"}>
+  if (!authReady) return <div className="auth-startup" aria-label="Memeriksa sesi"><BrandSymbol size={30} /><span>AYWISE</span></div>;
+  if (!loggedIn) return <Login onLogin={async (email, password) => {
+    const result = await apiRequest<{ data: { token: string; user: { id: number; name: string; email: string } } }>("/login", { method: "POST", body: JSON.stringify({ email, password }) });
+    window.sessionStorage.setItem("aywise-api-token", result.data.token);
+    setUser(result.data.user);
+    setPageLoading(true); setLoggedIn(true);
+  }} />;
+  const logout = async () => {
+    try { await apiRequest("/logout", { method: "POST" }); } catch { /* The local session still needs to be cleared. */ }
+    window.sessionStorage.removeItem("aywise-api-token"); setUser(null); setLoggedIn(false);
+  };
+  const navigate = (key: PageKey) => { if (key !== page) setPage(key); setSidebarOpen(false); };
+  return <div className={`app-shell${sidebarExpanded ? " sidebar-expanded" : ""}${darkMode ? " dark-mode" : ""}`}>
     <aside className={(sidebarOpen ? "sidebar open" : "sidebar") + (sidebarExpanded ? " expanded" : "")}>
       <div className="sidebar-brand"><div className="sidebar-brand-top"><div className="brand-mark"><BrandSymbol size={21} /><span>AYWISE</span></div><button className="sidebar-expand-toggle" type="button" aria-label={sidebarExpanded ? "Ciutkan sidebar" : "Lebarkan sidebar"} title={sidebarExpanded ? "Ciutkan menu" : "Lebarkan menu"} onClick={() => setSidebarExpanded((expanded) => !expanded)}>{sidebarExpanded ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}</button><button className="sidebar-close" aria-label="Tutup menu" onClick={() => setSidebarOpen(false)}><X size={20} /></button></div></div>
-      <nav><span className="nav-section">MENU UTAMA</span>{navItems.map(({ key, label, icon: Icon }) => <button key={key} title={label} aria-label={label} className={page === key ? "active" : ""} onClick={() => navigate(key)}><Icon size={19} /><span>{label}</span>{page === key && <i />}</button>)}</nav>
-      <div className="sidebar-bottom"><button><Settings size={19} /><span>Pengaturan Akun</span></button><button onClick={() => setLoggedIn(false)}><LogOut size={19} /><span>Logout</span></button><div className="sidebar-profile"><div>AY</div><span><b>Aya Tailor</b><small>Pemilik Usaha</small></span><MoreHorizontal size={17} /></div></div>
+      <nav><span className="nav-section">MENU UTAMA</span>{navItems.map(({ key, label, icon: Icon }) => <button key={key} title={label} aria-label={label} className={page === key ? "active" : ""} onClick={() => navigate(key)}><Icon size={19} className={page === key ? "nav-icon-active" : ""} /><span>{label}</span>{page === key && <i />}</button>)}</nav>
+      <div className="sidebar-bottom"><button onClick={() => void logout()}><LogOut size={19} /><span>Logout</span></button><div className="sidebar-profile"><div>AY</div><span><b>Aya Tailor</b><small>Pemilik Usaha</small></span><MoreHorizontal size={17} /></div></div>
     </aside>
     {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
     <div className="main-shell">
-      <header className="topbar"><div className="top-left"><button className="menu-button" aria-label="Buka menu" onClick={() => setSidebarOpen(true)}><Menu size={21} /></button><div className="breadcrumb"><span>AYWISE</span><ChevronRight size={14} /><b>{currentLabel}</b></div></div><div className="top-actions"><div className="top-search"><Search size={17} /><input placeholder="Cari data..." /></div><button className="notification" aria-label="Notifikasi"><Bell size={19} /><span /></button><div className="business-name"><div>AT</div><span><small>Nama Usaha</small><b>AYA Tailor</b></span><ChevronDown size={15} /></div></div></header>
-      <main>{pageLoading ? <PageSkeleton dashboard={page === "dashboard"} /> : <>
+      <header className="topbar"><div className="top-left"><button className="menu-button" aria-label="Buka menu" onClick={() => setSidebarOpen(true)}><Menu size={21} /></button><div className="breadcrumb"><span>AYWISE</span><ChevronRight size={14} /><b>{currentLabel}</b></div></div><div className="top-actions"><div className="top-search"><Search size={17} /><input placeholder="Cari data..." /></div><button className="theme-toggle" type="button" aria-label={darkMode ? "Aktifkan mode terang" : "Aktifkan mode gelap"} title={darkMode ? "Mode terang" : "Mode gelap"} aria-pressed={darkMode} onClick={() => setDarkMode((isDark) => !isDark)}><span className={`theme-icon-stack${darkMode ? " is-dark" : ""}`} aria-hidden="true"><Moon className="theme-moon" size={18} /><Sun className="theme-sun" size={18} /></span></button><div className="business-name"><div>{(user?.name || "AY").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</div><span><b>{user?.name || "Pemilik"}</b></span></div></div></header>
+      <main>
         {page === "dashboard" && <Dashboard goTo={navigate} />}
         {configs[page] && <DataPage key={page} page={page} notify={notify} />}
         {page === "pesanan" && <OrdersPage notify={notify} />}
         {page === "laporan" && <ReportsPage />}
         {page === "analisis" && <AnalysisPage />}
-      </>}</main>
+        {pageLoading && <div className="page-skeleton-overlay" aria-hidden="true"><PageSkeleton dashboard={page === "dashboard"} /></div>}
+      </main>
     </div>
     {toast && <div className="toast"><span><Check size={16} /></span><div><b>Berhasil</b><p>{toast}</p></div><button onClick={() => setToast("")}><X size={16} /></button></div>}
   </div>;
 }
+
+
+
+
+
