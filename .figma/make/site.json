@@ -1,0 +1,10 @@
+{
+  "description": "AYWISE helps AYA Tailor owners manage customers, measurements, orders, payments, and finances, with reports and Fuzzy Mamdani business recommendations.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
