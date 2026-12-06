@@ -123,6 +123,13 @@ const configs: Partial<Record<PageKey, { title: string; desc: string; button: st
   pengeluaran: { title: "Pengeluaran", desc: "Kelola biaya operasional dan pengeluaran usaha.", button: "Tambah Pengeluaran", columns: [["tanggal", "Tanggal"], ["kategori", "Kategori"], ["deskripsi", "Deskripsi"], ["nominal", "Nominal"]], rows: expenses },
 };
 
+function BrandSymbol({ size = 22 }: { size?: number }) {
+  return <svg className="brand-symbol" width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <path d="M6.5 25.5 14.1 7.8c.7-1.6 2.9-1.6 3.6 0l7.8 17.7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M10.7 20.2h11.1" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M20.4 8.2c3.2 1.2 4.4 3.2 3.4 5.1-.9 1.8-3.5 2.3-5.4 1.3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeDasharray="1.2 2.8" />
+  </svg>;
+}
 function Badge({ children }: { children: string }) {
   const tone = children.includes("Lunas") || children.includes("Selesai") || children === "Aktif" || children.includes("Sudah")
     ? "green"
@@ -360,7 +367,7 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
 
 function LabelModal({ order, onClose, notify }: { order: Row; onClose: () => void; notify: (s: string) => void }) {
   return <div className="modal-backdrop"><div className="modal label-modal"><div className="modal-head"><div><p className="eyebrow">PREVIEW THERMAL</p><h2>Label Identitas Pakaian</h2></div><button type="button" aria-label="Tutup preview label" onClick={onClose}><X size={20} /></button></div><div className="label-stage">
-    <div className="thermal-label"><div className="thermal-brand"><Scissors size={22} /><div><strong>AYA TAILOR</strong><span>IDENTITAS PAKAIAN</span></div></div><div className="thermal-code">{order.kode}</div><dl><div><dt>Pelanggan</dt><dd>{order.nama}</dd></div><div><dt>Pakaian</dt><dd>Kebaya Modern</dd></div><div><dt>Layanan</dt><dd>Pembuatan Pakaian</dd></div><div><dt>Tgl. Pesanan</dt><dd>{order.pesan}</dd></div></dl><p className="thermal-note">Simpan label ini bersama pakaian</p></div>
+    <div className="thermal-label"><div className="thermal-brand"><BrandSymbol size={22} /><div><strong>AYA TAILOR</strong><span>IDENTITAS PAKAIAN</span></div></div><div className="thermal-code">{order.kode}</div><dl><div><dt>Pelanggan</dt><dd>{order.nama}</dd></div><div><dt>Pakaian</dt><dd>Kebaya Modern</dd></div><div><dt>Layanan</dt><dd>Pembuatan Pakaian</dd></div><div><dt>Tgl. Pesanan</dt><dd>{order.pesan}</dd></div></dl><p className="thermal-note">Simpan label ini bersama pakaian</p></div>
   </div><div className="modal-foot"><Button secondary onClick={onClose} icon={Eye}>Preview Label</Button><Button icon={Printer} onClick={() => notify("Label siap dikirim ke printer thermal")}>Cetak Label</Button></div></div></div>;
 }
 
@@ -401,13 +408,13 @@ function AnalysisPage() {
 function Login({ onLogin }: { onLogin: () => void }) {
   const [show, setShow] = useState(false);
   return <div className="login-page">
-    <div className="login-brand-panel"><div className="brand-mark large"><Scissors size={25} /><span>AYWISE</span></div><div className="login-visual">
+    <div className="login-brand-panel"><div className="brand-mark large"><BrandSymbol size={25} /><span>AYWISE</span></div><div className="login-visual">
       <div className="sewing-card card-a"><Ruler size={26} /><span>Ukuran Pelanggan</span><b>Tersimpan rapi</b></div>
       <div className="sewing-orbit"><div className="dress-form"><Shirt size={72} /></div><span className="orbit-dot one" /><span className="orbit-dot two" /></div>
       <div className="sewing-card card-b"><TrendingUp size={26} /><span>Kinerja Usaha</span><b>Terpantau</b></div>
     </div><div className="brand-message"><h1>Kelola usaha jahit<br />lebih mudah dan terarah.</h1><p>Dari pesanan hingga analisis usaha, semuanya dalam satu sistem.</p></div>
     </div>
-    <div className="login-form-panel"><div className="mobile-brand"><div className="brand-mark dark"><Scissors size={22} /><span>AYWISE</span></div></div><form onSubmit={(e) => { e.preventDefault(); onLogin(); }}><p className="eyebrow">SELAMAT DATANG</p><h2>Masuk ke AYWISE</h2><p>Sistem Informasi Manajemen Usaha Jahit</p><label><span>Username</span><div className="login-input"><UserRound size={18} /><input placeholder="Masukkan username" defaultValue="aya.tailor" /></div></label><label><span>Password</span><div className="login-input"><Settings size={18} /><input type={show ? "text" : "password"} placeholder="Masukkan password" defaultValue="aywise123" /><button type="button" onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label><div className="login-options"><label><input type="checkbox" defaultChecked /> Ingat saya</label><button type="button">Lupa password?</button></div><button className="login-button">Masuk ke Dashboard <ChevronRight size={18} /></button><small>Gunakan akun pemilik AYA Tailor untuk melanjutkan.</small></form><p className="copyright">© 2025 AYWISE • AYA Tailor</p></div>
+    <div className="login-form-panel"><div className="mobile-brand"><div className="brand-mark dark"><BrandSymbol size={22} /><span>AYWISE</span></div></div><form onSubmit={(e) => { e.preventDefault(); onLogin(); }}><p className="eyebrow">SELAMAT DATANG</p><h2>Masuk ke AYWISE</h2><p>Sistem Informasi Manajemen Usaha Jahit</p><label><span>Username</span><div className="login-input"><UserRound size={18} /><input placeholder="Masukkan username" defaultValue="aya.tailor" /></div></label><label><span>Password</span><div className="login-input"><Settings size={18} /><input type={show ? "text" : "password"} placeholder="Masukkan password" defaultValue="aywise123" /><button type="button" onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label><div className="login-options"><label><input type="checkbox" defaultChecked /> Ingat saya</label><button type="button">Lupa password?</button></div><button className="login-button">Masuk ke Dashboard <ChevronRight size={18} /></button><small>Gunakan akun pemilik AYA Tailor untuk melanjutkan.</small></form><p className="copyright">© 2025 AYWISE • AYA Tailor</p></div>
   </div>;
 }
 
@@ -437,7 +444,7 @@ export default function App() {
   const navigate = (key: PageKey) => { setPage(key); setPageLoading(true); setSidebarOpen(false); };
   return <div className={sidebarExpanded ? "app-shell sidebar-expanded" : "app-shell"}>
     <aside className={(sidebarOpen ? "sidebar open" : "sidebar") + (sidebarExpanded ? " expanded" : "")}>
-      <div className="sidebar-brand"><div className="sidebar-brand-top"><div className="brand-mark"><Scissors size={21} /><span>AYWISE</span></div><button className="sidebar-expand-toggle" type="button" aria-label={sidebarExpanded ? "Ciutkan sidebar" : "Lebarkan sidebar"} title={sidebarExpanded ? "Ciutkan menu" : "Lebarkan menu"} onClick={() => setSidebarExpanded((expanded) => !expanded)}>{sidebarExpanded ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}</button><button className="sidebar-close" aria-label="Tutup menu" onClick={() => setSidebarOpen(false)}><X size={20} /></button></div></div>
+      <div className="sidebar-brand"><div className="sidebar-brand-top"><div className="brand-mark"><BrandSymbol size={21} /><span>AYWISE</span></div><button className="sidebar-expand-toggle" type="button" aria-label={sidebarExpanded ? "Ciutkan sidebar" : "Lebarkan sidebar"} title={sidebarExpanded ? "Ciutkan menu" : "Lebarkan menu"} onClick={() => setSidebarExpanded((expanded) => !expanded)}>{sidebarExpanded ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}</button><button className="sidebar-close" aria-label="Tutup menu" onClick={() => setSidebarOpen(false)}><X size={20} /></button></div></div>
       <nav><span className="nav-section">MENU UTAMA</span>{navItems.map(({ key, label, icon: Icon }) => <button key={key} title={label} aria-label={label} className={page === key ? "active" : ""} onClick={() => navigate(key)}><Icon size={19} /><span>{label}</span>{page === key && <i />}</button>)}</nav>
       <div className="sidebar-bottom"><button><Settings size={19} /><span>Pengaturan Akun</span></button><button onClick={() => setLoggedIn(false)}><LogOut size={19} /><span>Logout</span></button><div className="sidebar-profile"><div>AY</div><span><b>Aya Tailor</b><small>Pemilik Usaha</small></span><MoreHorizontal size={17} /></div></div>
     </aside>

@@ -900,3 +900,9 @@ td { color: #4c5058; }
 @media (prefers-reduced-motion: reduce) {
   .sidebar, .main-shell, .sidebar nav button, .sidebar-bottom > button, .sidebar-brand, .sidebar-profile { transition-duration: .01ms !important; }
 }
+
+.brand-symbol { display: block; flex: none; }
+.sidebar .brand-symbol { color: #b8c8e2; }
+.sidebar:not(.expanded) .brand-mark .brand-symbol { color: #292a2d; }
+.brand-mark.large .brand-symbol, .brand-mark.dark .brand-symbol { color: #b8c8e2; }
+.thermal-brand .brand-symbol { color: #292a2d; }
