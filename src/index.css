@@ -1300,6 +1300,101 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .dark-mode .dashboard-month:hover span { color: #fff; }
 .dark-mode .custom-dropdown-trigger { background: #292c32; border-color: #4a4e56; color: #e3e7ee; }
 .dark-mode .custom-dropdown-trigger:hover { background: #343a46; border-color: #647084; color: #fff; }
+.dark-mode input[type="month"]::-webkit-calendar-picker-indicator { filter: brightness(0) invert(.88); opacity: 1; }
+
+/* Dashboard KPI cards: stronger number hierarchy with a quiet icon anchor. */
+.stat-grid > .stat-card {
+  position: relative;
+  min-height: 154px;
+  padding: 20px 22px;
+  align-items: stretch;
+  gap: 0;
+  overflow: hidden;
+  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+.stat-grid > .stat-card:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(31,39,54,.1); }
+.stat-grid > .stat-card .stat-icon {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+}
+.stat-grid > .stat-card .stat-copy { width: 100%; padding-top: 3px; }
+.stat-grid > .stat-card .stat-copy > span {
+  max-width: calc(100% - 48px);
+  margin: 0;
+  color: #717783;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .035em;
+}
+.stat-grid > .stat-card .stat-copy strong { margin-top: 18px; font-size: clamp(22px, 1.8vw, 27px); letter-spacing: -.045em; }
+.stat-grid > .stat-card .stat-copy small {
+  width: fit-content;
+  margin-top: 12px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #edf4ef;
+  color: #47796a;
+  font-size: 10px;
+  font-weight: 700;
+}
+.stat-grid > .stat-card .stat-copy small .ri { font-size: 13px !important; }
+.dark-mode .stat-grid > .stat-card { background: #24272d; border-color: #353941; }
+.dark-mode .stat-grid > .stat-card .stat-copy > span { color: #b3b7bf; }
+.dark-mode .stat-grid > .stat-card .stat-copy small { background: #303b36; color: #a9cfb9; }
+.dark-mode .stat-grid > .stat-card:hover { background: #292d34; box-shadow: 0 14px 34px rgba(0,0,0,.24); }
+@media (max-width: 560px) {
+  .stat-grid > .stat-card { min-height: 136px; padding: 16px; }
+  .stat-grid > .stat-card .stat-icon { top: 14px; right: 14px; width: 36px; height: 36px; }
+  .stat-grid > .stat-card .stat-copy strong { margin-top: 16px; font-size: 22px; }
+}
+
+.report-print-period { display: none; }
+@page { size: A4; margin: 14mm; }
+@media print {
+  html, body { min-height: 0 !important; background: #fff !important; }
+  body.printing-report * { visibility: hidden !important; }
+  body.printing-report .report-page,
+  body.printing-report .report-page * { visibility: visible !important; }
+  body.printing-report .report-page {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #20242c !important;
+    background: #fff !important;
+    font-size: 10pt !important;
+  }
+  body.printing-report .report-page .heading-actions,
+  body.printing-report .report-page .report-filter { display: none !important; }
+  body.printing-report .report-print-period { display: block !important; margin: -12px 0 18px; color: #596273 !important; font-size: 10pt; }
+  body.printing-report .report-page .page-heading { margin-bottom: 14px !important; }
+  body.printing-report .report-page .page-heading h1 { color: #20242c !important; font-size: 22pt !important; }
+  body.printing-report .report-page .page-heading p,
+  body.printing-report .report-page .panel-title p { color: #626b78 !important; }
+  body.printing-report .report-page .glass-card { color: #20242c !important; background: #fff !important; border: 1px solid #d9dee6 !important; box-shadow: none !important; backdrop-filter: none !important; break-inside: avoid; }
+  body.printing-report .report-page .stat-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; margin: 0 0 12px !important; }
+  body.printing-report .report-page .stat-grid > .stat-card { min-height: 100px !important; padding: 12px !important; }
+  body.printing-report .report-page .stat-copy strong { color: #20242c !important; font-size: 16pt !important; }
+  body.printing-report .report-page .stat-copy > span,
+  body.printing-report .report-page .stat-copy small { color: #596273 !important; }
+  body.printing-report .report-page .stat-icon { width: 30px !important; height: 30px !important; top: 10px !important; right: 10px !important; }
+  body.printing-report .report-page .report-charts { grid-template-columns: 1fr 1fr !important; gap: 10px !important; margin: 0 0 12px !important; }
+  body.printing-report .report-page .chart-panel,
+  body.printing-report .report-page .table-panel { padding: 12px !important; }
+  body.printing-report .report-page .table-panel { break-inside: auto; }
+  body.printing-report .report-page .table-scroll { overflow: visible !important; }
+  body.printing-report .report-page table { width: 100% !important; font-size: 8.5pt !important; }
+  body.printing-report .report-page th,
+  body.printing-report .report-page td { padding: 6px 7px !important; color: #20242c !important; border-color: #d9dee6 !important; }
+  body.printing-report .report-page .chart-wrap { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body.printing-report .report-page .chart-tooltip { display: none !important; }
+}
 .dark-mode .chart-y, .dark-mode .chart-x, .dark-mode .legend { color: #b2b6be; }
 .dark-mode .chart-wrap line { stroke: #3a3e46; }
 .dark-mode th { background: #2b2f36; color: #c4c8cf; border-bottom-color: #42464e; }
@@ -1593,3 +1688,6 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
   .recommendation-card.analyzed .score-ring { margin: 0 auto 8px; }
   .recommendation-card.analyzed .rec-text, .recommendation-card.analyzed .rec-note { margin-left: auto; margin-right: auto; }
 }
+.sidebar-bottom > button.logout-button { color: #fff; background: #dc2626; box-shadow: 0 3px 10px rgba(220, 38, 38, .24); }
+.sidebar-bottom > button.logout-button:hover { color: #fff; background: #b91c1c; box-shadow: 0 4px 14px rgba(220, 38, 38, .36); }
+.sidebar-bottom > button.logout-button:focus-visible { outline: 2px solid #fecaca; outline-offset: 2px; }
