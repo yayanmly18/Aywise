@@ -1691,3 +1691,53 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .sidebar-bottom > button.logout-button { color: #fff; background: #dc2626; box-shadow: 0 3px 10px rgba(220, 38, 38, .24); }
 .sidebar-bottom > button.logout-button:hover { color: #fff; background: #b91c1c; box-shadow: 0 4px 14px rgba(220, 38, 38, .36); }
 .sidebar-bottom > button.logout-button:focus-visible { outline: 2px solid #fecaca; outline-offset: 2px; }
+.dark-mode .dashboard-month { background: #303640; border-color: #687587; color: #c3dccf; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
+.dark-mode .dashboard-month span { color: #fff; }
+.dark-mode .dashboard-month svg { color: #c3dccf; }
+.dark-mode .dashboard-month:hover { background: #3a4350; border-color: #94a6bb; }
+.dark-mode .dashboard-month:focus-visible { outline: 2px solid #c3dccf; outline-offset: 2px; }
+.dark-mode .dashboard-month[aria-expanded="true"],
+.dark-mode .dashboard-month:focus-within { background: #303640; border-color: #94a6bb; color: #fff; box-shadow: 0 0 0 3px rgba(195, 220, 207, .14); }
+.dark-mode .custom-dropdown-trigger { background: #303640; border-color: #687587; color: #fff; }
+.dark-mode .custom-dropdown-trigger svg { color: #c3dccf; }
+.dark-mode .custom-dropdown-trigger:hover,
+.dark-mode .custom-dropdown-trigger[aria-expanded="true"] { background: #3a4350; border-color: #94a6bb; color: #fff; }
+.dark-mode .filter-dropdown-with-icon { background: #303640; border-color: #687587; color: #c3dccf; }
+.dark-mode .filter-dropdown-with-icon .custom-dropdown-trigger,
+.dark-mode .filter-dropdown-with-icon .custom-dropdown-trigger:hover,
+.dark-mode .filter-dropdown-with-icon .custom-dropdown-trigger[aria-expanded="true"] { background: transparent; border-color: transparent; }
+.dark-mode svg.calendar-icon { color: #c3dccf; }
+.dark-mode input[type="date"]::-webkit-calendar-picker-indicator,
+.dark-mode input[type="month"]::-webkit-calendar-picker-indicator { filter: brightness(0) invert(.9); opacity: 1; }
+.data-panel .filter-dropdown-with-icon .custom-dropdown-menu { left: auto; right: 0; }
+@media (max-width: 560px) {
+  .data-panel .filter-group { overflow: visible; flex-wrap: wrap; }
+  .data-panel .table-tools { overflow: visible; }
+}
+.custom-dropdown-menu, .period-popover {
+  transform-origin: top right;
+  animation: dropdown-soft-open 150ms cubic-bezier(.2, .75, .25, 1) both;
+}
+.custom-dropdown-menu { transform-origin: top center; }
+.custom-dropdown-menu button, .period-options button { transition: background-color 140ms ease, color 140ms ease; }
+@keyframes dropdown-soft-open {
+  from { opacity: 0; transform: translateY(-4px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .custom-dropdown-menu, .period-popover { animation: none; }
+  .custom-dropdown-menu button, .period-options button { transition: none; }
+}
+.welcome-row .period-popover { animation: dashboard-period-drop 190ms cubic-bezier(.18, .72, .24, 1) both; transform-origin: top right; }
+@keyframes dashboard-period-drop {
+  from { opacity: 0; transform: translateY(-9px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-row .period-popover { animation: none; }
+}
+.dashboard-month .period-chevron { transform: rotate(0deg); transition: transform 220ms cubic-bezier(.2, .75, .25, 1); }
+.dashboard-month .period-chevron.is-open { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-month .period-chevron { transition: none; }
+}
