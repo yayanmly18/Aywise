@@ -16,6 +16,7 @@ import {
   ClipboardList,
   CreditCard,
   Download,
+  Equalizer,
   Eye,
   EyeOff,
   FileBarChart,
@@ -108,11 +109,7 @@ function EntityDetails({ page, row }: { page: PageKey; row?: Row }) {
 }
 
 function BrandSymbol({ size = 22 }: { size?: number }) {
-  return <svg className="brand-symbol" width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-    <path d="M6.5 25.5 14.1 7.8c.7-1.6 2.9-1.6 3.6 0l7.8 17.7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M10.7 20.2h11.1" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-    <path d="M20.4 8.2c3.2 1.2 4.4 3.2 3.4 5.1-.9 1.8-3.5 2.3-5.4 1.3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeDasharray="1.2 2.8" />
-  </svg>;
+  return <img className="brand-symbol" src="/logo/Logo%20AYWISE.png" width={size} height={size} alt="" aria-hidden="true" />;
 }
 function Badge({ children }: { children: string }) {
   const tone = children.includes("Lunas") || children.includes("Selesai") || children === "Aktif" || children.includes("Sudah")
@@ -150,17 +147,10 @@ function LineChart({ data = [], dual = false, metric = "income" }: { data?: Tren
   const secondary = data.map((point) => Number(point.expense || 0));
   const maxValue = Math.max(0, ...values, ...(dual ? secondary : []));
   const scaleMax = maxValue || 1;
-  const axisValue = (value: number) => {
-    if (maxValue === 0) return "0";
-    if (metric === "orders") return Math.round(value).toLocaleString("id-ID");
-    if (value >= 1_000_000) return `Rp${(value / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
-    if (value >= 1_000) return `Rp${(value / 1_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} rb`;
-    return idr(value);
-  };
   const makePath = (series: number[]) => {
-    const points = series.map((value, index) => ({ x: data.length <= 1 ? 350 : (index / (data.length - 1)) * 700, y: 200 - (value / scaleMax) * 180 }));
+    const points = series.map((value, index) => ({ x: data.length <= 1 ? 350 : 16 + (index / (data.length - 1)) * 668, y: 200 - (value / scaleMax) * 180 }));
     if (!points.length) return "";
-    if (points.length === 1) return `M${points[0].x} ${points[0].y}`;
+    if (points.length === 1) return `M${points[0].x} 200 L${points[0].x} ${points[0].y}`;
     return points.reduce((path, point, index) => {
       if (index === 0) return `M${point.x} ${point.y}`;
       const previous = points[index - 1];
@@ -168,12 +158,26 @@ function LineChart({ data = [], dual = false, metric = "income" }: { data?: Tren
       return `${path} C${previous.x + handle} ${previous.y}, ${point.x - handle} ${point.y}, ${point.x} ${point.y}`;
     }, "");
   };
+  const makeAreaPath = (series: number[]) => data.length === 1
+    ? `${makePath(series)} L350 200Z`
+    : `${makePath(series)} L684 200 L16 200Z`;
+  const axisValue = (value: number) => {
+    if (maxValue === 0) return "0";
+    if (metric === "orders") return Math.round(value).toLocaleString("id-ID");
+    if (value >= 1_000_000) return `Rp${(value / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
+    if (value >= 1_000) return `Rp${(value / 1_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} rb`;
+    return idr(value);
+  };
   const labels = data.length ? [data[0], data[Math.floor((data.length - 1) / 4)], data[Math.floor((data.length - 1) / 2)], data[Math.floor(((data.length - 1) * 3) / 4)], data[data.length - 1]].filter((point, index, all) => all.findIndex((item) => item.date === point.date) === index) : [];
   const hasValues = values.some((value) => value !== 0) || (dual && secondary.some((value) => value !== 0));
   const activePoint = hoverIndex == null ? null : data[hoverIndex];
-  const activeX = hoverIndex == null || data.length <= 1 ? 350 : (hoverIndex / (data.length - 1)) * 700;
+  const activeX = hoverIndex == null || data.length <= 1 ? 350 : 16 + (hoverIndex / (data.length - 1)) * 668;
   const activeY = hoverIndex == null ? 200 : 200 - (values[hoverIndex] / scaleMax) * 180;
   const activeExpenseY = hoverIndex == null ? 200 : 200 - (secondary[hoverIndex] / scaleMax) * 180;
+  const lastX = data.length <= 1 ? 350 : 684;
+  const lastIncomeY = data.length ? 200 - (values[values.length - 1] / scaleMax) * 180 : 200;
+  const lastExpenseY = data.length ? 200 - (secondary[secondary.length - 1] / scaleMax) * 180 : 200;
+  const markerStep = Math.max(1, Math.ceil(data.length / 8));
   const hoverAt = (clientX: number, rect: DOMRect) => {
     if (data.length < 1) return;
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
@@ -183,12 +187,21 @@ function LineChart({ data = [], dual = false, metric = "income" }: { data?: Tren
     <div className="chart-wrap">
       {hasValues && <div className="chart-y"><span>{axisValue(maxValue)}</span><span>{axisValue(maxValue * .75)}</span><span>{axisValue(maxValue * .5)}</span><span>{axisValue(maxValue * .25)}</span><span>0</span></div>}
       {activePoint && <div className="chart-tooltip" role="status"><b>{dateLabel(activePoint.date)}</b>{metric === "orders" ? <span><i className="tooltip-orders" />Pesanan <strong>{Number(activePoint.orders || 0).toLocaleString("id-ID")}</strong></span> : <span><i className="tooltip-income" />Pemasukan <strong>{idr(activePoint.income)}</strong></span>}{dual && <span><i className="tooltip-expense" />Pengeluaran <strong>{idr(activePoint.expense)}</strong></span>}</div>}
-      {hasValues && <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-label={metric === "orders" ? "Grafik jumlah pesanan, arahkan kursor untuk melihat detail" : "Grafik pemasukan dan pengeluaran, arahkan kursor untuk melihat detail"} tabIndex={0} onPointerMove={(event) => hoverAt(event.clientX, event.currentTarget.getBoundingClientRect())} onPointerLeave={() => setHoverIndex(null)} onFocus={() => setHoverIndex((current) => current ?? 0)} onBlur={() => setHoverIndex(null)} onKeyDown={(event) => { if (event.key === "ArrowRight") { event.preventDefault(); setHoverIndex((current) => Math.min(data.length - 1, (current ?? -1) + 1)); } if (event.key === "ArrowLeft") { event.preventDefault(); setHoverIndex((current) => Math.max(0, (current ?? data.length) - 1)); } }}>
-        <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#829bc3" stopOpacity=".28" /><stop offset=".62" stopColor="#829bc3" stopOpacity=".09" /><stop offset="1" stopColor="#829bc3" stopOpacity="0" /></linearGradient></defs>
+      {hasValues && <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-label={metric === "orders" ? "Grafik batang jumlah pesanan, arahkan kursor untuk melihat detail" : "Grafik batang pemasukan dan pengeluaran, arahkan kursor untuk melihat detail"} tabIndex={0} onPointerMove={(event) => hoverAt(event.clientX, event.currentTarget.getBoundingClientRect())} onPointerLeave={() => setHoverIndex(null)} onFocus={() => setHoverIndex((current) => current ?? 0)} onBlur={() => setHoverIndex(null)} onKeyDown={(event) => { if (event.key === "ArrowRight") { event.preventDefault(); setHoverIndex((current) => Math.min(data.length - 1, (current ?? -1) + 1)); } if (event.key === "ArrowLeft") { event.preventDefault(); setHoverIndex((current) => Math.max(0, (current ?? data.length) - 1)); } }}>
+        <defs>
+          <linearGradient id={`${gradientId}-income`} x1="0" x2="0" y1="0" y2="1"><stop className="chart-income-stop-top" offset="0" stopColor="#8375ff" stopOpacity=".42" /><stop className="chart-income-stop-bottom" offset="1" stopColor="#7258f5" stopOpacity=".015" /></linearGradient>
+          <linearGradient id={`${gradientId}-expense`} x1="0" x2="0" y1="0" y2="1"><stop className="chart-expense-stop-top" offset="0" stopColor="#f064c8" stopOpacity=".32" /><stop className="chart-expense-stop-bottom" offset="1" stopColor="#d946a6" stopOpacity=".012" /></linearGradient>
+        </defs>
         {[20, 65, 110, 155, 200].map((y) => <line className="chart-grid-line" key={y} x1="0" x2="700" y1={y} y2={y} />)}
-        {[0, 175, 350, 525, 700].map((x) => <line className="chart-grid-line chart-grid-vertical" key={x} x1={x} x2={x} y1="20" y2="200" />)}
-        {data.length > 0 && <><path d={`${makePath(values)} L700 220 L0 220Z`} fill={`url(#${gradientId})`} /><path className="chart-income-line" d={makePath(values)} fill="none" stroke="#536f9e" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />{dual && <path className="chart-expense-line" d={makePath(secondary)} fill="none" stroke="#c99c5b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}</>}
-        {activePoint && <><line className="chart-crosshair" x1={activeX} x2={activeX} y1="20" y2="200" /><circle cx={activeX} cy={activeY} r="6" fill="#536f9e" stroke="white" strokeWidth="3" />{dual && <circle cx={activeX} cy={activeExpenseY} r="5" fill="#c99c5b" stroke="white" strokeWidth="2" />}</>}
+        {data.length > 0 && <>
+          {dual && <path className="chart-mountain-area chart-expense-area" d={makeAreaPath(secondary)} fill={`url(#${gradientId}-expense)`} />}
+          <path className="chart-mountain-area chart-income-area" d={makeAreaPath(values)} fill={`url(#${gradientId}-income)`} />
+          {dual && <path className="chart-mountain-line chart-expense-line" d={makePath(secondary)} fill="none" />}
+          <path className="chart-mountain-line chart-income-line" d={makePath(values)} fill="none" />
+          {data.map((point, index) => index % markerStep === 0 || index === data.length - 1 ? <g key={`marker-${point.date}`}><circle className="chart-series-marker chart-income-marker" cx={data.length <= 1 ? 350 : 16 + (index / (data.length - 1)) * 668} cy={200 - (values[index] / scaleMax) * 180} r="2.8" />{dual && <circle className="chart-series-marker chart-expense-marker" cx={data.length <= 1 ? 350 : 16 + (index / (data.length - 1)) * 668} cy={200 - (secondary[index] / scaleMax) * 180} r="2.5" />}</g> : null)}
+          {data.length > 1 && <><g className="chart-mountain-endpoint chart-income-endpoint"><circle className="chart-endpoint-halo" cx={lastX} cy={lastIncomeY} r="9" /><circle className="chart-endpoint-dot" cx={lastX} cy={lastIncomeY} r="4" /></g>{dual && <g className="chart-mountain-endpoint chart-expense-endpoint"><circle className="chart-endpoint-halo" cx={lastX} cy={lastExpenseY} r="8" /><circle className="chart-endpoint-dot" cx={lastX} cy={lastExpenseY} r="3.5" /></g>}</>}
+        </>}
+        {activePoint && <><line className="chart-crosshair" x1={activeX} x2={activeX} y1="20" y2="200" /><circle className="chart-active-income" cx={activeX} cy={activeY} r="6" />{dual && <circle className="chart-active-expense" cx={activeX} cy={activeExpenseY} r="5" />}</>}
       </svg>}
       {hasValues ? <div className="chart-x">{labels.map((point) => <span key={point.date}>{dateLabel(point.date)}</span>)}</div> : <div className="chart-empty"><b>Belum ada data pada periode ini</b><span>Grafik akan terisi setelah transaksi tercatat.</span></div>}
     </div>
@@ -205,6 +218,8 @@ function PanelTitle({ title, subtitle, action }: { title: string; subtitle?: str
 
 function PeriodPicker({ onChange }: { onChange: (range: { from: string; to: string }) => void }) {
   const [open, setOpen] = useState(false);
+  const [mobilePopoverPosition, setMobilePopoverPosition] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [period, setPeriod] = useState("Bulan ini");
   const [custom, setCustom] = useState(false);
   const initial = currentMonthRange();
@@ -213,6 +228,18 @@ function PeriodPicker({ onChange }: { onChange: (range: { from: string; to: stri
   const customLabel = startDate && endDate
     ? `${new Date(`${startDate}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short" })} – ${new Date(`${endDate}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}`
     : "Pilih rentang tanggal";
+  const togglePeriodPicker = () => {
+    if (open) { setOpen(false); return; }
+    if (window.matchMedia("(max-width: 620px)").matches && triggerRef.current) {
+      const bounds = triggerRef.current.getBoundingClientRect();
+      const menuWidth = Math.min(260, window.innerWidth - 24);
+      const menuHeight = Math.min(320, window.innerHeight - 24);
+      const left = Math.max(12, Math.min(bounds.left, window.innerWidth - menuWidth - 12));
+      const top = Math.max(12, Math.min(bounds.bottom + 8, window.innerHeight - menuHeight - 12));
+      setMobilePopoverPosition({ left, top, maxHeight: window.innerHeight - top - 16 });
+    } else setMobilePopoverPosition(null);
+    setOpen(true);
+  };
   const choose = (value: string) => {
     setPeriod(value);
     setCustom(value === "Rentang kustom");
@@ -225,10 +252,10 @@ function PeriodPicker({ onChange }: { onChange: (range: { from: string; to: stri
     }
   };
   return <div className="period-picker">
-    <button className="dashboard-month" type="button" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
+    <button ref={triggerRef} className="dashboard-month" type="button" aria-expanded={open} aria-haspopup="dialog" onClick={togglePeriodPicker}>
       <CalendarDays className="calendar-icon" size={17} aria-hidden="true" /><span>{custom ? customLabel : period}</span><ChevronDown className={`period-chevron${open ? " is-open" : ""}`} size={15} aria-hidden="true" />
     </button>
-    {open && <div className="period-popover" role="dialog" aria-label="Pilih periode laporan">
+    {open && <div className="period-popover" role="dialog" aria-label="Pilih periode laporan" style={mobilePopoverPosition ? { position: "fixed", left: mobilePopoverPosition.left, right: "auto", top: mobilePopoverPosition.top, width: "min(260px, calc(100vw - 24px))", maxHeight: mobilePopoverPosition.maxHeight, overflowY: "auto" } : undefined}>
       <p>Periode laporan</p>
       <div className="period-options">{["Bulan ini", "Tahun ini", "7 hari terakhir", "Rentang kustom"].map((value) => <button type="button" key={value} className={period === value ? "selected" : ""} onClick={() => choose(value)}>{value}</button>)}</div>
       {custom && <div className="period-dates"><label>Mulai<input type="date" value={startDate} max={endDate} onChange={(event) => setStartDate(event.target.value)} /></label><label>Sampai<input type="date" value={endDate} min={startDate} onChange={(event) => setEndDate(event.target.value)} /></label><button type="button" className="period-apply" onClick={() => { if (startDate && endDate) onChange({ from: startDate, to: endDate }); setOpen(false); }}>Terapkan</button></div>}
@@ -258,7 +285,7 @@ function Dashboard({ goTo }: { goTo: (page: PageKey) => void }) {
         <div><p className="eyebrow">{todayLabel}</p><h1>Selamat pagi, Ibu Aya</h1><p>Ringkasan aktivitas {periodLabel(range.from, range.to)}.</p></div>
         <PeriodPicker onChange={setRange} />
       </div>
-      <div className="stat-grid">
+      <div className="stat-grid dashboard-stat-grid">
         <StatCard label="Total Pesanan" value={loading ? "Memuat…" : stats ? String(stats.orders) : "—"} icon={ClipboardList} change={displayPercent(stats?.orders_change_percent)} changeCaption="dari periode sebelumnya" />
         <StatCard label="Total Pelanggan" value={loading ? "Memuat…" : stats ? String(stats.customers) : "—"} icon={Users} tone="teal" />
         <StatCard label="Total Pendapatan" value={loading ? "Memuat…" : stats ? idr(stats.revenue) : "—"} icon={TrendingUp} change={displayPercent(stats?.revenue_change_percent)} changeCaption="dari periode sebelumnya" tone="blue" />
@@ -357,9 +384,10 @@ type CustomDropdownProps = {
   onChange?: (value: string) => void;
   disabledOptions?: string[];
   className?: string;
+  mobileIcon?: IconType;
 };
 
-function CustomDropdown({ label, name, options, optionValues, value, defaultValue, onChange, disabledOptions = [], className = "" }: CustomDropdownProps) {
+function CustomDropdown({ label, name, options, optionValues, value, defaultValue, onChange, disabledOptions = [], className = "", mobileIcon: MobileIcon }: CustomDropdownProps) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(value ?? defaultValue ?? options[0] ?? "");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -373,7 +401,7 @@ function CustomDropdown({ label, name, options, optionValues, value, defaultValu
   const choose = (option: string) => { setSelected(option); onChange?.(option); setOpen(false); };
   return <div className={`custom-dropdown ${className}`} ref={rootRef}>
     {name && <input type="hidden" name={name} value={optionValues?.[options.indexOf(selected)] ?? selected} />}
-    <button type="button" className="custom-dropdown-trigger" aria-label={label} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((wasOpen) => !wasOpen)} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}><span>{selected}</span><ChevronDown size={15} aria-hidden="true" /></button>
+    <button type="button" className="custom-dropdown-trigger" aria-label={`${label}: ${selected}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((wasOpen) => !wasOpen)} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>{MobileIcon && <MobileIcon className="custom-dropdown-mobile-icon" size={17} aria-hidden="true" />}<span>{selected}</span><ChevronDown size={15} aria-hidden="true" /></button>
     {open && <div className="custom-dropdown-menu" role="listbox" aria-label={label}>{options.map((option) => <button type="button" role="option" aria-selected={selected === option} disabled={disabledOptions.includes(option)} className={selected === option ? "selected" : ""} key={option} onClick={() => choose(option)}>{option}{selected === option && <Check size={15} />}</button>)}</div>}
   </div>;
 }
@@ -451,7 +479,7 @@ function DataPage({ page, notify }: { page: PageKey; notify: (s: string) => void
     <div className="page-heading"><div><h1>{config.title}</h1><p>{config.desc}</p></div><Button icon={Plus} onClick={() => openForm("add")}>{config.button}</Button></div>
     {total && <div className="finance-overview"><StatCard label={page === "pemasukan" ? "Total Pemasukan Bulan Ini" : "Total Pengeluaran Bulan Ini"} value={total} icon={page === "pemasukan" ? ArrowUpRight : ArrowDownRight} tone={page === "pemasukan" ? "teal" : "amber"} change={page === "pemasukan" ? "18%" : undefined} /><div className="glass-card mini-chart"><PanelTitle title={`Grafik ${config.title}`} subtitle="Pergerakan selama bulan Mei" /><LineChart /></div></div>}
     <div className="glass-card data-panel">
-      <div className="table-tools"><div className="search-box"><Search size={17} /><input value={query} onChange={(e) => { setQuery(e.target.value); setCurrentPage(1); }} placeholder={`Cari ${config.title.toLowerCase()}...`} /></div><div className="filter-group"><div className="filter-dropdown-with-icon"><CalendarDays className="calendar-icon" size={16} /><CustomDropdown label="Periode data" defaultValue="Bulan Ini" options={["Bulan Ini", "Bulan Lalu", "Tahun Ini"]} /></div></div></div>
+      <div className="table-tools"><div className="search-box"><Search size={17} /><input value={query} onChange={(e) => { setQuery(e.target.value); setCurrentPage(1); }} placeholder={`Cari ${config.title.toLowerCase()}...`} /></div><div className="filter-group"><div className="filter-dropdown-with-icon"><CalendarDays className="calendar-icon" size={16} /><CustomDropdown label="Periode data" defaultValue="Bulan Ini" options={["Bulan Ini", "Bulan Lalu", "Tahun Ini"]} mobileIcon={Equalizer} /></div></div></div>
       <div className="table-scroll" role="region" aria-label={`Tabel ${config.title}`} tabIndex={0}><table><thead><tr>{config.columns.map(([, label]) => <th key={label}>{label}</th>)}<th>Aksi</th></tr></thead>
         <tbody>{pageRows.map((row) => <tr key={row._id}>{config.columns.map(([key]) => <td key={key} className={key === "kode" ? "code" : ""}>{["status"].includes(key) ? <Badge>{row[key]}</Badge> : key === "nama" ? ["layanan", "ukuran", "pelanggan"].includes(page) ? <b>{row[key]}</b> : <div className="person-cell"><span>{(row[key] || "?").charAt(0)}</span><b>{row[key]}</b></div> : row[key]}</td>)}<td><ActionMenu onDetail={() => void openDetail(row)} onEdit={() => openForm("edit", row)} onDelete={() => setDeleteRow(row)} /></td></tr>)}</tbody></table>
         {!filtered.length && <div className="empty-state"><span><Search size={19} /></span><b>{loading ? "Memuat data..." : "Data tidak ditemukan"}</b><p>{loading ? "Mengambil data dari database." : "Coba kata kunci lain atau tambahkan data baru."}</p></div>}</div>
@@ -757,6 +785,16 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const currentLabel = useMemo(() => navItems.find((n) => n.key === page)?.label || "Dashboard", [page]);
   const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 2600); };
+  const toggleTheme = (button: HTMLButtonElement) => {
+    const bounds = button.getBoundingClientRect();
+    const root = document.documentElement;
+    root.style.setProperty("--theme-origin-x", `${bounds.left + bounds.width / 2}px`);
+    root.style.setProperty("--theme-origin-y", `${bounds.top + bounds.height / 2}px`);
+    const updateTheme = () => setDarkMode((isDark) => !isDark);
+    const transitionDocument = document as Document & { startViewTransition?: (callback: () => void) => unknown };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !transitionDocument.startViewTransition) updateTheme();
+    else transitionDocument.startViewTransition(updateTheme);
+  };
   useEffect(() => { window.localStorage.setItem("aywise-theme", darkMode ? "dark" : "light"); }, [darkMode]);
   useEffect(() => {
     if (!window.sessionStorage.getItem("aywise-api-token")) { setAuthReady(true); return; }
@@ -787,7 +825,7 @@ export default function App() {
     </aside>
     {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
     <div className="main-shell">
-      <header className="topbar"><div className="top-left"><button className="menu-button" aria-label="Buka menu" onClick={() => setSidebarOpen(true)}><Menu size={21} /></button><div className="breadcrumb"><span>AYWISE</span><ChevronRight size={14} /><b>{currentLabel}</b></div></div><div className="top-actions"><button className="theme-toggle" type="button" aria-label={darkMode ? "Aktifkan mode terang" : "Aktifkan mode gelap"} title={darkMode ? "Mode terang" : "Mode gelap"} aria-pressed={darkMode} onClick={() => setDarkMode((isDark) => !isDark)}><span className={`theme-icon-stack${darkMode ? " is-dark" : ""}`} aria-hidden="true"><Moon className="theme-moon" size={18} /><Sun className="theme-sun" size={18} /></span></button><div className="business-name"><div>{(user?.name || "AY").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</div><span><b>{user?.name || "Pemilik"}</b></span></div></div></header>
+      <header className="topbar"><div className="top-left"><button className="menu-button" aria-label="Buka menu" onClick={() => setSidebarOpen(true)}><Menu size={21} /></button><div className="breadcrumb"><span>AYWISE</span><ChevronRight size={14} /><b>{currentLabel}</b></div></div><div className="top-actions"><button className="theme-toggle" type="button" aria-label={darkMode ? "Aktifkan mode terang" : "Aktifkan mode gelap"} title={darkMode ? "Mode terang" : "Mode gelap"} aria-pressed={darkMode} onClick={(event) => toggleTheme(event.currentTarget)}><span className={`theme-icon-stack${darkMode ? " is-dark" : ""}`} aria-hidden="true"><Moon className="theme-moon" size={18} /><Sun className="theme-sun" size={18} /></span></button><div className="business-name"><div>{(user?.name || "AY").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</div><span><b>{user?.name || "Pemilik"}</b></span></div></div></header>
       <main>
         {page === "dashboard" && <Dashboard goTo={navigate} />}
         {configs[page] && <DataPage key={page} page={page} notify={notify} />}

@@ -31,6 +31,7 @@ export const CircleDollarSign = icon("money-dollar-circle-line");
 export const ClipboardList = icon("file-list-3-line");
 export const CreditCard = icon("bank-card-line");
 export const Download = icon("download-2-line");
+export const Equalizer = icon("equalizer-line");
 export const Eye = icon("eye-line");
 export const EyeOff = icon("eye-off-line");
 export const FileBarChart = icon("file-chart-line");
