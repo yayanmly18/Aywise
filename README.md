@@ -90,6 +90,7 @@ Atur `FRONTEND_URL` pada `backend/.env` agar mencakup origin tempat frontend dib
 - Pembayaran berstatus **Lunas** mencatat pemasukan secara otomatis.
 - Pesanan hanya dapat ditandai sudah diambil setelah pengerjaan selesai dan pembayaran lunas.
 - Ekspor laporan menggunakan periode bulan yang sedang dipilih.
+- Analisis rekomendasi menggunakan metode Fuzzy Mamdani dengan input jumlah pesanan dan total pendapatan bulanan. Parameter input untuk kedua variabel dihitung dari data historis bulanan sampai periode yang dipilih: nilai minimum, rata-rata, dan maksimum. Bulan tanpa aktivitas di antara bulan pertama dan periode analisis dihitung sebagai nol. Proses rekomendasi menerapkan implikasi MIN, agregasi MAX, dan defuzzifikasi Centroid; hasilnya menjadi bahan pertimbangan pemilik usaha.
 
 ## Struktur proyek
 

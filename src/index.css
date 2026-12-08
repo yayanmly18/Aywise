@@ -1204,6 +1204,7 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .login-form-panel h2 { font-size: 31px; letter-spacing: -.035em; }
 .login-form-panel form > p:nth-of-type(2) { text-align: left; line-height: 1.55; }
 .login-form-panel form > label { gap: 8px; margin-top: 16px; }
+.login-form-panel form > label { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .login-form-panel form > label > span { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; color: rgba(248,248,249,.9); font-size: 11px; font-weight: 650; }
 .login-input { transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease; }
 .login-input input { background: transparent; }

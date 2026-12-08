@@ -21,6 +21,6 @@ The Vite frontend calls `http://127.0.0.1:8000/api/v1` by default. Override it w
 
 - `GET /api/v1/dashboard?month=YYYY-MM`
 - CRUD: `customers`, `measurements`, `services`, `orders`, `payments`, `incomes`, `expenses`
-- `GET /api/v1/analysis?month=YYYY-MM` calculates and stores a monthly fuzzy recommendation from the database totals.
+- `GET /api/v1/analysis?month=YYYY-MM` calculates and stores a monthly Fuzzy Mamdani recommendation from order count and income totals. The input parameters for both variables are derived from monthly history through the selected month using the historical minimum, average, and maximum; months without activity between the first recorded month and the selected month count as zero. The calculation uses MIN implication, MAX aggregation, and Centroid defuzzification. The response includes the derived `parameters` for orders and revenue.
 
 Orders are created with one or more `details` items. Creating an order creates its initial `Belum Bayar` payment row. Marking a payment `Lunas` records its income automatically. Pickup status is allowed only after work is complete and payment is settled; this also matches the database trigger.

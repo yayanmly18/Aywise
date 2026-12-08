@@ -24,27 +24,55 @@ class AnalysisController extends Controller
         $revenue = (float) Income::where('user_id', $userId)->whereBetween('income_date', [$start, $end])->sum('amount');
         $expenses = (float) Expense::where('user_id', $userId)->whereBetween('expense_date', [$start, $end])->sum('amount');
 
-        $orderMembership = $this->memberships((float) $orders, 20, 50, 80);
-        $revenueMembership = $this->memberships($revenue, 1500000, 3500000, 5500000);
+        // Derive each input range from recorded monthly history up to the
+        // selected period, so later periods do not affect earlier analyses.
+        $orderHistory = [];
+        foreach (Order::whereDate('order_date', '<=', $end)->pluck('order_date') as $date) {
+            $key = Carbon::parse($date)->format('Y-m');
+            $orderHistory[$key] = ($orderHistory[$key] ?? 0) + 1;
+        }
+        $revenueHistory = [];
+        foreach (Income::where('user_id', $userId)->whereDate('income_date', '<=', $end)->get(['income_date', 'amount']) as $income) {
+            $key = Carbon::parse($income->income_date)->format('Y-m');
+            $revenueHistory[$key] = ($revenueHistory[$key] ?? 0) + (float) $income->amount;
+        }
+        $historyKeys = array_unique([...array_keys($orderHistory), ...array_keys($revenueHistory), $month]);
+        sort($historyKeys);
+        $historyStart = Carbon::createFromFormat('Y-m', $historyKeys[0])->startOfMonth();
+        $orderHistoryValues = [];
+        $revenueHistoryValues = [];
+        for ($historyMonth = $historyStart->copy(); $historyMonth <= $start; $historyMonth->addMonth()) {
+            $key = $historyMonth->format('Y-m');
+            $orderHistoryValues[] = (float) ($orderHistory[$key] ?? 0);
+            $revenueHistoryValues[] = (float) ($revenueHistory[$key] ?? 0);
+        }
+        $orderParameters = $this->historicalParameters($orderHistoryValues, 1.0);
+        $revenueParameters = $this->historicalParameters($revenueHistoryValues, 1.0);
+        $orderMembership = $this->memberships((float) $orders, ...$orderParameters);
+        $revenueMembership = $this->memberships($revenue, ...$revenueParameters);
         $rules = [
-            'low' => ['low' => 'low', 'medium' => 'low', 'high' => 'medium'],
-            'medium' => ['low' => 'low', 'medium' => 'medium', 'high' => 'high'],
+            // Rows are order sets; columns are revenue sets (Table 3.5).
+            'low' => ['low' => 'high', 'medium' => 'high', 'high' => 'medium'],
+            'medium' => ['low' => 'medium', 'medium' => 'low', 'high' => 'high'],
             'high' => ['low' => 'medium', 'medium' => 'high', 'high' => 'high'],
         ];
         $output = ['low' => 0.0, 'medium' => 0.0, 'high' => 0.0];
         foreach ($orderMembership as $orderBand => $orderDegree) {
             foreach ($revenueMembership as $revenueBand => $revenueDegree) {
-                $target = $rules[$revenueBand][$orderBand];
+                $target = $rules[$orderBand][$revenueBand];
                 $output[$target] = max($output[$target], min($orderDegree, $revenueDegree));
             }
         }
-        $denominator = array_sum($output);
-        $score = $denominator > 0 ? round((25 * $output['low'] + 50 * $output['medium'] + 75 * $output['high']) / $denominator, 2) : 0;
-        $category = $score < 40 ? 'Rendah' : ($score < 65 ? 'Sedang' : 'Tinggi');
+        // Mamdani clipping + MAX aggregation, followed by continuous Centroid
+        // approximation over the document's 0..100 output universe.
+        $score = round($this->centroid($output), 2);
+        $resultMembership = $this->outputMemberships($score);
+        $categoryKey = array_keys($resultMembership, max($resultMembership), true)[0];
+        $category = ['low' => 'Rendah', 'medium' => 'Sedang', 'high' => 'Tinggi'][$categoryKey];
         $recommendation = match ($category) {
-            'Rendah' => 'Perkuat promosi lokal, hubungi kembali pelanggan lama, dan tinjau layanan yang paling diminati.',
-            'Tinggi' => 'Pertahankan kualitas pengerjaan, atur kapasitas produksi, dan jaga ketersediaan bahan.',
-            default => 'Pesanan dan pendapatan masih dapat ditingkatkan. Evaluasi harga, biaya bahan, dan promosi pelanggan.',
+            'Rendah' => 'Pertahankan kondisi usaha dan lakukan pemantauan secara berkala.',
+            'Sedang' => 'Evaluasi harga dan biaya operasional untuk meningkatkan kinerja usaha.',
+            'Tinggi' => 'Tingkatkan promosi dan kapasitas pelayanan untuk mendukung perkembangan usaha.',
         };
 
         $analysis = FuzzyAnalysis::updateOrCreate(
@@ -54,8 +82,9 @@ class AnalysisController extends Controller
 
         return response()->json(['data' => [
             'period' => $month, 'total_orders' => $orders, 'total_revenue' => $revenue, 'total_expenses' => $expenses,
+            'parameters' => ['orders' => $orderParameters, 'revenue' => $revenueParameters],
             'membership' => ['orders' => $orderMembership, 'revenue' => $revenueMembership],
-            'output_membership' => $output, 'score' => (float) $analysis->fuzzy_score,
+            'output_membership' => $output, 'result_membership' => $resultMembership, 'score' => (float) $analysis->fuzzy_score,
             'category' => $analysis->recommendation_category, 'recommendation' => $analysis->recommendation,
         ]]);
     }
@@ -67,5 +96,47 @@ class AnalysisController extends Controller
             'medium' => $value <= $lowLimit || $value >= $highLimit ? 0 : ($value <= $midPoint ? ($value - $lowLimit) / ($midPoint - $lowLimit) : ($highLimit - $value) / ($highLimit - $midPoint)),
             'high' => $value >= $highLimit ? 1 : max(0, ($value - $midPoint) / ($highLimit - $midPoint)),
         ];
+    }
+
+    private function outputMemberships(float $value): array
+    {
+        return $this->memberships($value, 0, 50, 100);
+    }
+
+    /** @return array{0: float, 1: float, 2: float} */
+    private function historicalParameters(array $values, float $minimumSpread): array
+    {
+        if ($values === []) $values = [0.0];
+        $low = min($values);
+        $middle = array_sum($values) / count($values);
+        $high = max($values);
+        if ($high <= $low) {
+            $spread = max(abs($high) * 0.01, $minimumSpread);
+            $low = max(0.0, $low - $spread);
+            $high += $spread;
+        }
+
+        return [$low, $middle, $high];
+    }
+
+    private function centroid(array $activation): float
+    {
+        $steps = 10000;
+        $width = 100 / $steps;
+        $area = 0.0;
+        $moment = 0.0;
+        for ($i = 0; $i < $steps; $i++) {
+            $z = ($i + 0.5) * $width;
+            $sets = $this->outputMemberships($z);
+            $aggregated = max(
+                min($activation['low'], $sets['low']),
+                min($activation['medium'], $sets['medium']),
+                min($activation['high'], $sets['high']),
+            );
+            $area += $aggregated * $width;
+            $moment += $z * $aggregated * $width;
+        }
+
+        return $area > 0 ? $moment / $area : 0.0;
     }
 }
