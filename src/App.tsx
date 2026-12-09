@@ -640,16 +640,54 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
     {modal === "add" && <Modal title="Tambah Pesanan" wide submitLabel="Simpan Pesanan" onClose={() => setModal(null)} onSave={save}>{formOptionsLoading ? <div className="empty-state">Memuat pelanggan dan layanan...</div> : <OrderFormFields customers={customers} services={services} />}</Modal>}
     {(modal === "edit" || modal === "status") && <Modal title={modal === "edit" ? "Edit Pesanan" : "Perbarui Status Pesanan"} onClose={() => setModal(null)} onSave={save}><div className="form-grid"><label><span>Status pengerjaan</span><CustomDropdown name="work_status" label="Status pengerjaan" defaultValue={selected.kerja} options={["Menunggu", "Diproses", "Selesai", "Dibatalkan"]} /></label><label><span>Status pengambilan</span><CustomDropdown name="pickup_status" label="Status pengambilan" defaultValue={selected.ambil} options={["Belum Diambil", "Sudah Diambil"]} /></label><label><span>Tanggal selesai</span><input type="date" name="due_date" defaultValue={selected._raw.due_date?.slice(0, 10) || ""} /></label></div><div className="info-callout"><Activity size={18} /><p>Pesanan hanya dapat ditandai <b>Sudah Diambil</b> jika pengerjaan sudah selesai dan pembayaran sudah lunas.</p></div></Modal>}
     {modal === "detail" && <Modal title="Detail Pesanan" detail onClose={() => setModal(null)}><div className="order-detail-head"><div><p>Kode Pesanan</p><strong>{selected.kode}</strong></div><Button icon={Printer} secondary onClick={() => setModal("label")}>Cetak Label</Button></div><div className="detail-list"><div><span>Pelanggan</span><b>{selected.nama}</b></div>{(selected._raw.details || []).map((detail: any) => <div key={detail.id}><span>{detail.garment_name} · {detail.service?.service_name || "Layanan"}{detail.measurement ? ` · Ukuran ${displayDate(detail.measurement.measurement_date)}` : ""}</span><b>{detail.quantity} × {currency(detail.unit_price)}{detail.measurement ? ` · ${measurementSummary(detail.measurement)}` : ""}</b></div>)}{!(selected._raw.details || []).some((detail: any) => detail.measurement_id) && <div><span>Data ukuran</span><b>Belum ada ukuran terhubung ke pesanan ini</b></div>}<div><span>Total Biaya</span><b>{selected.total}</b></div><div><span>Tanggal pesanan</span><b>{selected.pesan}</b></div><div><span>Tanggal selesai</span><b>{selected.selesai}</b></div><div><span>Pengerjaan</span><Badge>{selected.kerja}</Badge></div><div><span>Pengambilan</span><Badge>{selected.ambil}</Badge></div><div><span>Pembayaran</span><Badge>{selected.bayar}</Badge></div></div></Modal>}
-    {modal === "label" && <LabelModal order={selected} onClose={() => setModal(null)} notify={notify} />}
+    {modal === "label" && <LabelModal order={selected} onClose={() => setModal(null)} />}
     {deleteRow && <Modal title="Hapus pesanan ini?" submitLabel="Hapus pesanan" pendingLabel="Menghapus..." onClose={() => setDeleteRow(null)} onSave={remove}><div className="confirm-box"><span><Trash2 size={22} /></span><p>Pesanan dengan status lunas atau pemasukan terkait tidak dapat dihapus agar riwayat transaksi tetap utuh.</p></div></Modal>}
   </>;
 }
 
-function LabelModal({ order, onClose, notify }: { order: Row; onClose: () => void; notify: (s: string) => void }) {
+function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
   const modalRoot = document.querySelector(".app-shell") || document.body;
-  return createPortal(<div className="modal-backdrop" onMouseDown={onClose}><div className="modal label-modal" role="dialog" aria-modal="true" aria-labelledby="aywise-label-title" onMouseDown={(event) => event.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">PREVIEW THERMAL</p><h2 id="aywise-label-title">Label Identitas Pakaian</h2></div><button type="button" aria-label="Tutup preview label" onClick={onClose}><X size={20} /></button></div><div className="label-stage">
-    <div className="thermal-label"><div className="thermal-brand"><BrandSymbol size={22} /><div><strong>AYA TAILOR</strong><span>IDENTITAS PAKAIAN</span></div></div><div className="thermal-code">{order.kode}</div><dl><div><dt>Pelanggan</dt><dd>{order.nama}</dd></div><div><dt>Pakaian</dt><dd>Kebaya Modern</dd></div><div><dt>Layanan</dt><dd>Pembuatan Pakaian</dd></div><div><dt>Tgl. Pesanan</dt><dd>{order.pesan}</dd></div></dl><p className="thermal-note">Simpan label ini bersama pakaian</p></div>
-  </div><div className="modal-foot"><Button secondary onClick={onClose} icon={Eye}>Preview Label</Button><Button icon={Printer} onClick={() => notify("Label siap dikirim ke printer thermal")}>Cetak Label</Button></div></div></div>, modalRoot);
+  const details = order._raw?.details || [];
+  const garments = details.map((item: any) => `${item.garment_name || "Pakaian"}${Number(item.quantity) > 1 ? ` ×${item.quantity}` : ""}`).join(", ") || "—";
+  const services = [...new Set(details.map((item: any) => item.service?.service_name).filter(Boolean))].join(", ") || "—";
+  useEffect(() => {
+    const cleanupPrintMode = () => document.body.classList.remove("printing-label");
+    window.addEventListener("afterprint", cleanupPrintMode);
+    return () => {
+      window.removeEventListener("afterprint", cleanupPrintMode);
+      cleanupPrintMode();
+    };
+  }, []);
+  const printLabel = () => {
+    document.body.classList.add("printing-label");
+    window.print();
+  };
+
+  return createPortal(
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <div className="modal label-modal" role="dialog" aria-modal="true" aria-labelledby="aywise-label-title" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="modal-head">
+          <div><p className="eyebrow">PREVIEW THERMAL</p><h2 id="aywise-label-title">Label Identitas Pakaian</h2></div>
+          <button type="button" aria-label="Tutup preview label" onClick={onClose}><X size={20} /></button>
+        </div>
+        <div className="label-stage">
+          <div className="thermal-label">
+            <div className="thermal-brand"><BrandSymbol size={22} /><div><strong>AYA TAILOR</strong><span>IDENTITAS PAKAIAN</span></div></div>
+            <div className="thermal-code">{order.kode}</div>
+            <dl>
+              <div><dt>Pelanggan</dt><dd>{order.nama}</dd></div>
+              <div><dt>Pakaian</dt><dd>{garments}</dd></div>
+              <div><dt>Layanan</dt><dd>{services}</dd></div>
+              <div><dt>Tgl. Pesanan</dt><dd>{order.pesan}</dd></div>
+            </dl>
+            <p className="thermal-note">Simpan label ini bersama pakaian</p>
+          </div>
+        </div>
+        <div className="modal-foot"><p className="label-print-help">Di HP, pilih printer yang tersedia. Printer Bluetooth tertentu memerlukan aplikasi produsennya.</p><Button icon={Printer} onClick={printLabel}>Cetak Label</Button></div>
+      </div>
+    </div>,
+    modalRoot,
+  );
 }
 
 function ReportsPage() {

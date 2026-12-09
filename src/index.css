@@ -199,6 +199,7 @@ td b { color: #1e293b; font-weight: 600; }
 .order-detail-head { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border-radius: 12px; padding: 14px; margin-bottom: 12px; }.order-detail-head p { color: #94a3b8; font-size: 10px; margin: 0 0 4px; }.order-detail-head strong { color: #2563eb; font-size: 14px; }
 .info-callout { display: flex; gap: 10px; padding: 13px; border-radius: 10px; background: #eff6ff; color: #1e40af; margin-top: 17px; font-size: 11px; line-height: 1.5; }.info-callout p { margin: 0; }
 .label-modal { width: min(530px,100%); }.label-stage { background: #e8edf3; padding: 35px; display: grid; place-items: center; }
+.label-print-help { margin: 0 auto 0 0; max-width: 280px; color: #64748b; font-size: 11px; line-height: 1.45; }
 .thermal-label { width: 270px; background: white; color: #111; padding: 18px; box-shadow: 0 9px 25px rgba(15,23,42,.16); font-family: monospace; }
 .thermal-brand { display: flex; gap: 9px; align-items: center; border-bottom: 2px solid #111; padding-bottom: 11px; }.thermal-brand div { display: flex; flex-direction: column; }.thermal-brand strong { font-size: 16px; }.thermal-brand span { font-size: 8px; letter-spacing: .12em; }
 .thermal-code { font-size: 18px; font-weight: 800; padding: 11px 0; text-align: center; border-bottom: 1px dashed #111; }
@@ -1379,8 +1380,35 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 
 .report-print-period { display: none; }
 @page { size: A4; margin: 14mm; }
+@page thermal-label { size: 58mm 80mm; margin: 2mm; }
 @media print {
   html, body { min-height: 0 !important; background: #fff !important; }
+  body.printing-label * { visibility: hidden !important; }
+  body.printing-label .thermal-label,
+  body.printing-label .thermal-label * { visibility: visible !important; }
+  body.printing-label .thermal-label {
+    page: thermal-label !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 54mm !important;
+    max-width: 54mm !important;
+    margin: 0 !important;
+    padding: 3mm !important;
+    box-sizing: border-box !important;
+    color: #000 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    font-size: 8pt !important;
+    break-inside: avoid !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body.printing-label .thermal-label dl div { grid-template-columns: 17mm minmax(0, 1fr) !important; gap: 2mm !important; font-size: 7pt !important; }
+  body.printing-label .thermal-label .thermal-brand strong { font-size: 10pt !important; }
+  body.printing-label .thermal-label .thermal-brand span,
+  body.printing-label .thermal-label .thermal-note { font-size: 6pt !important; }
+  body.printing-label .thermal-label .thermal-code { font-size: 12pt !important; }
   body.printing-report * { visibility: hidden !important; }
   body.printing-report .report-page,
   body.printing-report .report-page * { visibility: visible !important; }
