@@ -21,7 +21,6 @@ import {
   EyeOff,
   FileBarChart,
   LockKeyhole,
-  Lightbulb,
   LogOut,
   Menu,
   Moon,
@@ -69,7 +68,7 @@ const navItems: { key: PageKey; label: string; icon: IconType }[] = [
   { key: "pemasukan", label: "Pemasukan", icon: TrendingUp },
   { key: "pengeluaran", label: "Pengeluaran", icon: Wallet },
   { key: "laporan", label: "Laporan", icon: FileBarChart },
-  { key: "analisis", label: "Analisis & Rekomendasi", icon: Lightbulb },
+  { key: "analisis", label: "Analisis & Rekomendasi", icon: BarChart3 },
 ];
 
 const configs: Partial<Record<PageKey, { title: string; desc: string; button: string; columns: [string, string][]; rows: Row[] }>> = {
@@ -268,7 +267,9 @@ function Dashboard({ goTo }: { goTo: (page: PageKey) => void }) {
   const [data, setData] = useState<any>(null);
   const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [clockNow, setClockNow] = useState(() => new Date());
   useEffect(() => { let active = true; setLoading(true); setLoadError(false); apiRequest<any>(`/dashboard?from=${range.from}&to=${range.to}`).then((response) => { if (active) setData(response.data); }).catch(() => { if (active) { setData(null); setLoadError(true); } }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [range.from, range.to]);
+  useEffect(() => { const timer = window.setInterval(() => setClockNow(new Date()), 60_000); return () => window.clearInterval(timer); }, []);
   const stats = data?.stats;
   const trends: TrendPoint[] = data?.trends || [];
   const statuses = data?.order_status;
@@ -278,11 +279,13 @@ function Dashboard({ goTo }: { goTo: (page: PageKey) => void }) {
   const completedEnd = processingEnd + (statusTotal ? Number(statuses.completed) / statusTotal * 100 : 0);
   const statusGradient = statusTotal ? `conic-gradient(#dfcf91 0 ${waitingEnd}%, #829bc3 ${waitingEnd}% ${processingEnd}%, #76998b ${processingEnd}% ${completedEnd}%, #a9adb5 ${completedEnd}% 100%)` : "conic-gradient(#d7d9de 0 100%)";
   const displayPercent = (value: number | null | undefined) => value == null ? undefined : `${value > 0 ? "+" : ""}${value}%`;
-  const todayLabel = new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).toUpperCase();
+  const todayLabel = clockNow.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).toUpperCase();
+  const hour = clockNow.getHours();
+  const greeting = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";
   return (
     <>
       <div className="welcome-row">
-        <div><p className="eyebrow">{todayLabel}</p><h1>Selamat pagi, Ibu Aya</h1><p>Ringkasan aktivitas {periodLabel(range.from, range.to)}.</p></div>
+        <div><p className="eyebrow">{todayLabel}</p><h1>{greeting}, Ibu Aya</h1><p>Ringkasan aktivitas {periodLabel(range.from, range.to)}.</p></div>
         <PeriodPicker onChange={setRange} />
       </div>
       <div className="stat-grid dashboard-stat-grid">
@@ -694,7 +697,7 @@ function AnalysisPage() {
   const output = data?.output_membership || { low: 0, medium: 0, high: 0 };
   const categoryTone = data?.category === "Tinggi" ? "high" : data?.category === "Rendah" ? "low" : "medium";
   return <>
-    <div className="analysis-hero"><div><span className="ai-icon"><Lightbulb size={22} /></span><div><p className="eyebrow">REKOMENDASI OTOMATIS</p><h1>Analisis Kondisi Usaha</h1><p>Ringkasan dan rekomendasi mengikuti data usaha pada periode yang dipilih.</p></div></div><span className="dummy-badge">{loading ? "Memuat data…" : `Periode ${monthText}`}</span></div>
+    <div className="analysis-hero"><div><span className="analysis-icon"><BarChart3 size={22} /></span><div><p className="eyebrow">ANALISIS FUZZY MAMDANI</p><h1>Analisis Kondisi Usaha</h1><p>Ringkasan dan rekomendasi mengikuti data usaha pada periode yang dipilih.</p></div></div><span className="period-badge">{loading ? "Memuat data…" : `Periode ${monthText}`}</span></div>
     <div className="glass-card analysis-period-card"><div className="analysis-period-heading"><div><p className="eyebrow">PERIODE ANALISIS</p><h2>Pilih bulan laporan</h2><p>Hasil analisis diperbarui dari transaksi yang tersimpan.</p></div><label className="analysis-period-select"><span className="sr-only">Periode analisis</span><input aria-label="Bulan analisis" type="month" value={month} onChange={(event) => setMonth(event.target.value)} /></label></div>
       {loading ? <div className="analysis-no-data">Memuat ringkasan dari database…</div> : data ? <div className="analysis-period-metrics"><div><span>Jumlah Pesanan</span><strong>{data.total_orders}</strong><small>pesanan pada {monthText}</small></div><div><span>Total Pendapatan</span><strong>{idr(data.total_revenue)}</strong><small>pemasukan tercatat</small></div><div><span>Total Pengeluaran</span><strong>{idr(data.total_expenses)}</strong><small>pengeluaran tercatat</small></div></div> : <div className="analysis-no-data"><span><CalendarDays className="calendar-icon" size={18} /></span><div><b>Data analisis gagal dimuat</b><p>Periksa koneksi lalu pilih periode lagi.</p></div></div>}
     </div>
@@ -703,7 +706,7 @@ function AnalysisPage() {
         <div className="glass-card fuzzy-summary"><PanelTitle title="Hasil Fuzzifikasi" subtitle={`Derajat keanggotaan dari data ${monthText}`} /><div className="fuzzy-bars">{[["Jumlah Pesanan", memberships.orders], ["Pendapatan", memberships.revenue]].flatMap(([label, values]: any) => [["Rendah", "low"], ["Sedang", "medium"], ["Tinggi", "high"]].map(([title, key]) => { const value = Number(values[key] || 0); return <div key={`${label}-${key}`}><span>{label} • <b>{title}</b></span><div><i className={`membership-${key}`} style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }} /></div><strong>{value.toFixed(2).replace(".", ",")}</strong></div>; }))}</div></div>
         <div className="glass-card fuzzy-summary"><PanelTitle title="Hasil Inferensi" subtitle="Nilai keluaran berdasarkan data periode" /><div className="fuzzy-bars">{[["Rendah", "low"], ["Sedang", "medium"], ["Tinggi", "high"]].map(([label, key]) => { const value = Number(output[key] || 0); return <div key={key}><span>Rekomendasi • <b>{label}</b></span><div><i className={`membership-${key}`} style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }} /></div><strong>{value.toFixed(2).replace(".", ",")}</strong></div>; })}</div></div>
       </div>
-      <div className="analysis-grid lower-analysis"><div className={`recommendation-card analyzed ${categoryTone}`} style={{ "--score-progress": `${Math.max(0, Math.min(100, Number(data.score || 0)))}%` } as React.CSSProperties}><div className="score-ring is-ready"><div><strong>{Number(data.score || 0).toLocaleString("id-ID")}</strong><span>/ 100</span></div></div><p>HASIL ANALISIS · {monthText.toUpperCase()}</p><h2>Tingkat Rekomendasi {data.category}</h2><p className="rec-text">{data.recommendation}</p><div className="rec-note"><Lightbulb size={17} /><span>Parameter input mengikuti minimum, rata-rata, dan maksimum data historis bulanan sampai periode terpilih. Gunakan rekomendasi sebagai bahan pertimbangan.</span></div></div></div>
+      <div className="analysis-grid lower-analysis"><div className={`recommendation-card analyzed ${categoryTone}`} style={{ "--score-progress": `${Math.max(0, Math.min(100, Number(data.score || 0)))}%` } as React.CSSProperties}><div className="score-ring is-ready"><div><strong>{Number(data.score || 0).toLocaleString("id-ID")}</strong><span>/ 100</span></div></div><p>HASIL ANALISIS · {monthText.toUpperCase()}</p><h2>Tingkat Rekomendasi {data.category}</h2><p className="rec-text">{data.recommendation}</p><div className="rec-note"><Activity size={17} /><span>Parameter input mengikuti minimum, rata-rata, dan maksimum data historis bulanan sampai periode terpilih. Gunakan rekomendasi sebagai bahan pertimbangan.</span></div></div></div>
     </>}
   </>;
 }
@@ -773,6 +776,13 @@ function PageSkeleton({ dashboard }: { dashboard: boolean }) {
     {dashboard ? <><div className="skeleton-columns"><div className="skeleton-card skeleton-chart"><i className="skeleton-line medium" /><i className="skeleton-line short" /><i className="skeleton-chart-area" /></div><div className="skeleton-card skeleton-chart"><i className="skeleton-line medium" /><i className="skeleton-donut" /><i className="skeleton-line medium" /></div></div><div className="skeleton-columns lower"><div className="skeleton-card skeleton-table"><i className="skeleton-line medium" />{[1, 2, 3, 4].map((item) => <i className="skeleton-row" key={item} />)}</div><div className="skeleton-card skeleton-activity"><i className="skeleton-line medium" />{[1, 2, 3].map((item) => <i className="skeleton-row" key={item} />)}</div></div></> : <div className="skeleton-card skeleton-table"><div className="skeleton-toolbar"><i className="skeleton-input" /><i className="skeleton-button" /></div>{[1, 2, 3, 4, 5].map((item) => <i className="skeleton-row" key={item} />)}</div>}
   </div>;
 }
+function LiveClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 1_000); return () => window.clearInterval(timer); }, []);
+  const time = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return <div className="topbar-clock" aria-label={`Waktu sekarang ${time}`}><Time size={16} aria-hidden="true" /><time>{time}</time></div>;
+}
+
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [user, setUser] = useState<{ id: number; name: string; email: string } | null>(null);
@@ -825,7 +835,7 @@ export default function App() {
     </aside>
     {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
     <div className="main-shell">
-      <header className="topbar"><div className="top-left"><button className="menu-button" aria-label="Buka menu" onClick={() => setSidebarOpen(true)}><Menu size={21} /></button><div className="breadcrumb"><span>AYWISE</span><ChevronRight size={14} /><b>{currentLabel}</b></div></div><div className="top-actions"><button className="theme-toggle" type="button" aria-label={darkMode ? "Aktifkan mode terang" : "Aktifkan mode gelap"} title={darkMode ? "Mode terang" : "Mode gelap"} aria-pressed={darkMode} onClick={(event) => toggleTheme(event.currentTarget)}><span className={`theme-icon-stack${darkMode ? " is-dark" : ""}`} aria-hidden="true"><Moon className="theme-moon" size={18} /><Sun className="theme-sun" size={18} /></span></button><div className="business-name"><div>{(user?.name || "AY").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</div><span><b>{user?.name || "Pemilik"}</b></span></div></div></header>
+      <header className="topbar"><div className="top-left"><button className="menu-button" aria-label="Buka menu" onClick={() => setSidebarOpen(true)}><Menu size={21} /></button><div className="breadcrumb"><span>AYWISE</span><ChevronRight size={14} /><b>{currentLabel}</b></div></div><div className="top-actions"><LiveClock /><button className="theme-toggle" type="button" aria-label={darkMode ? "Aktifkan mode terang" : "Aktifkan mode gelap"} title={darkMode ? "Mode terang" : "Mode gelap"} aria-pressed={darkMode} onClick={(event) => toggleTheme(event.currentTarget)}><span className={`theme-icon-stack${darkMode ? " is-dark" : ""}`} aria-hidden="true"><Moon className="theme-moon" size={18} /><Sun className="theme-sun" size={18} /></span></button><div className="business-name"><div>{(user?.name || "AY").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</div><span><b>{user?.name || "Pemilik"}</b></span></div></div></header>
       <main>
         {page === "dashboard" && <Dashboard goTo={navigate} />}
         {configs[page] && <DataPage key={page} page={page} notify={notify} />}

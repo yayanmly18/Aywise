@@ -36,7 +36,6 @@ export const Eye = icon("eye-line");
 export const EyeOff = icon("eye-off-line");
 export const FileBarChart = icon("file-chart-line");
 export const LockKeyhole = icon("lock-2-line");
-export const Lightbulb = icon("lightbulb-line");
 export const LogOut = icon("logout-box-r-line");
 export const Menu = icon("menu-2-line");
 export const Moon = icon("moon-line");
