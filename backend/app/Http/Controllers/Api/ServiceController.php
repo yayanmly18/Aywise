@@ -13,6 +13,7 @@ class ServiceController extends Controller
     {
         $query = Service::query()->withCount('orderDetails')->orderBy('service_name');
         if ($request->boolean('active_only')) $query->where('is_active', true);
+        if ($request->filled('status') && in_array($request->string('status')->toString(), ['Aktif', 'Nonaktif'], true)) $query->where('is_active', $request->string('status')->toString() === 'Aktif');
         if ($search = $request->string('search')->toString()) $query->where('service_name', 'like', "%{$search}%");
         return response()->json($query->paginate(min($request->integer('per_page', 10), 100)));
     }

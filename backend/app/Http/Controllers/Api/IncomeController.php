@@ -13,6 +13,8 @@ class IncomeController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = Income::with('order:id,order_code')->where('user_id', $request->user()->id)->latest('income_date');
+        if ($request->filled('from')) $query->whereDate('income_date', '>=', $request->date('from'));
+        if ($request->filled('to')) $query->whereDate('income_date', '<=', $request->date('to'));
         if ($request->filled('month')) $query->whereRaw("DATE_FORMAT(income_date, '%Y-%m') = ?", [$request->string('month')]);
         if ($search = $request->string('search')->toString()) $query->where('description', 'like', "%{$search}%");
         return response()->json($query->paginate(min($request->integer('per_page', 10), 100)));

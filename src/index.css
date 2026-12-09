@@ -2958,3 +2958,90 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
   .analysis-page-heading h1 { font-size: 21px; }
   .analysis-page-heading p { font-size: 12px; }
 }
+
+/* Dashboard period picker colors for dark mode. */
+.dark-mode .dashboard-month {
+  color: #c9c2df;
+  background: #29272f;
+  border-color: #48434f;
+  box-shadow: none;
+}
+.dark-mode .dashboard-month span { color: #f0eef7; }
+.dark-mode .dashboard-month svg { color: #c9c2df; }
+.dark-mode .dashboard-month:hover {
+  color: #fff;
+  background: #34313d;
+  border-color: #665f79;
+}
+.dark-mode .dashboard-month:hover span,
+.dark-mode .dashboard-month[aria-expanded="true"] span { color: #fff; }
+.dark-mode .dashboard-month[aria-expanded="true"] {
+  background: #302d39;
+  border-color: #665f79;
+  box-shadow: 0 0 0 3px rgba(102, 95, 121, .2);
+}
+.dark-mode .dashboard-month:focus-visible {
+  outline: 2px solid #8f85ad;
+  outline-offset: 2px;
+}
+.dark-mode .period-popover,
+.period-popover.is-dark {
+  color: #eeebf4;
+  background: #242329;
+  border-color: #48434f;
+}
+.dark-mode .period-popover > p,
+.dark-mode .period-dates label,
+.period-popover.is-dark > p,
+.period-popover.is-dark .period-dates label { color: #c5bfd1; }
+.dark-mode .period-options button,
+.period-popover.is-dark .period-options button { color: #e8e5ef; }
+.dark-mode .period-options button:hover,
+.dark-mode .period-options button.selected,
+.period-popover.is-dark .period-options button:hover,
+.period-popover.is-dark .period-options button.selected {
+  color: #fff;
+  background: #514b70;
+}
+.dark-mode .period-dates input,
+.period-popover.is-dark .period-dates input {
+  color: #f1eff6;
+  background: #202026;
+  border-color: #4a4552;
+  color-scheme: dark;
+}
+
+.app-shell:not(.dark-mode) .sidebar.expanded .sidebar-brand .brand-mark span {
+  color: #000;
+}
+
+@media (max-width: 900px) {
+  .app-shell:not(.dark-mode) .sidebar.open .sidebar-brand .brand-mark span {
+    color: #000;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-shell:not(.dark-mode) .sidebar.open .sidebar-brand .brand-mark {
+    background: transparent;
+    box-shadow: none;
+  }
+  .app-shell:not(.dark-mode) .sidebar.open .sidebar-brand .brand-mark span {
+    color: #000;
+  }
+}
+
+.app-shell:not(.dark-mode) .data-panel .custom-dropdown-menu {
+  color: #343a47;
+  background: #fff !important;
+  border-color: #d6d9e1;
+  box-shadow: 0 12px 30px rgba(32, 36, 48, .18);
+}
+.app-shell:not(.dark-mode) .data-panel .custom-dropdown-menu button {
+  color: #414858;
+}
+.app-shell:not(.dark-mode) .data-panel .custom-dropdown-menu button:hover,
+.app-shell:not(.dark-mode) .data-panel .custom-dropdown-menu button.selected {
+  color: #272d39;
+  background: #efedf9 !important;
+}

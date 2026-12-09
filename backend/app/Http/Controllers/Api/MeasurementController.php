@@ -22,6 +22,8 @@ class MeasurementController extends Controller
     {
         $query = Measurement::with('customer:id,name,customer_code')->latest('measurement_date')->latest('id');
         if ($request->filled('customer_id')) $query->where('customer_id', $request->integer('customer_id'));
+        if ($request->filled('from')) $query->whereDate('measurement_date', '>=', $request->date('from'));
+        if ($request->filled('to')) $query->whereDate('measurement_date', '<=', $request->date('to'));
         if ($search = $request->string('search')->toString()) $query->whereHas('customer', fn ($q) => $q->where('name', 'like', "%{$search}%"));
         return response()->json($query->paginate(min($request->integer('per_page', 10), 100)));
     }

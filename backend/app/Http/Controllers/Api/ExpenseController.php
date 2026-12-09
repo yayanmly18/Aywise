@@ -12,6 +12,8 @@ class ExpenseController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = Expense::where('user_id', $request->user()->id)->latest('expense_date');
+        if ($request->filled('from')) $query->whereDate('expense_date', '>=', $request->date('from'));
+        if ($request->filled('to')) $query->whereDate('expense_date', '<=', $request->date('to'));
         if ($request->filled('month')) $query->whereRaw("DATE_FORMAT(expense_date, '%Y-%m') = ?", [$request->string('month')]);
         if ($search = $request->string('search')->toString()) $query->where('description', 'like', "%{$search}%");
         return response()->json($query->paginate(min($request->integer('per_page', 10), 100)));

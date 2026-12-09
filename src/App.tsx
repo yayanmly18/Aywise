@@ -81,6 +81,17 @@ const configs: Partial<Record<PageKey, { title: string; desc: string; button: st
 };
 
 const apiResources: Partial<Record<PageKey, string>> = { pelanggan: "customers", ukuran: "measurements", layanan: "services", pembayaran: "payments", pemasukan: "incomes", pengeluaran: "expenses" };
+function useResponsivePageSize(desktopSize: number, mobileSize = 4) {
+  const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 620px)").matches);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 620px)");
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return isMobile ? mobileSize : desktopSize;
+}
 const currency = (value: number | string | null | undefined) => `Rp${Number(value || 0).toLocaleString("id-ID")}`;
 const displayDate = (value?: string | null) => value ? new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "—";
 function normalizeApiRow(page: PageKey, item: any): Row {
@@ -137,6 +148,14 @@ function StatCard({ label, value, icon: Icon, change, changeCaption = "dari bula
 type TrendPoint = { date: string; day: number; income: number; expense: number; orders?: number };
 const idr = (value: number | string | null | undefined) => currency(Number(value || 0));
 const currentMonthRange = () => { const now = new Date(); const format = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; return { from: format(new Date(now.getFullYear(), now.getMonth(), 1)), to: format(new Date(now.getFullYear(), now.getMonth() + 1, 0)) }; };
+const tablePeriodRange = (period: string) => {
+  const now = new Date();
+  const format = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  if (period === "Bulan Ini") return currentMonthRange();
+  if (period === "Bulan Lalu") return { from: format(new Date(now.getFullYear(), now.getMonth() - 1, 1)), to: format(new Date(now.getFullYear(), now.getMonth(), 0)) };
+  if (period === "Tahun Ini") return { from: `${now.getFullYear()}-01-01`, to: `${now.getFullYear()}-12-31` };
+  return null;
+};
 const dateLabel = (value: string) => new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
 const periodLabel = (from: string, to: string) => `${dateLabel(from)} – ${new Date(`${to}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}`;
 function LineChart({ data = [], dual = false, metric = "income" }: { data?: TrendPoint[]; dual?: boolean; metric?: "income" | "orders" }) {
@@ -215,15 +234,27 @@ function PanelTitle({ title, subtitle, action }: { title: string; subtitle?: str
   return <div className="panel-title"><div><h3>{title}</h3>{subtitle && <p>{subtitle}</p>}</div>{action}</div>;
 }
 
-function PeriodPicker({ onChange }: { onChange: (range: { from: string; to: string }) => void }) {
+function PeriodPicker({ onChange, darkMode }: { onChange: (range: { from: string; to: string }) => void; darkMode: boolean }) {
   const [open, setOpen] = useState(false);
   const [mobilePopoverPosition, setMobilePopoverPosition] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const [period, setPeriod] = useState("Bulan ini");
   const [custom, setCustom] = useState(false);
   const initial = currentMonthRange();
   const [startDate, setStartDate] = useState(initial.from);
   const [endDate, setEndDate] = useState(initial.to);
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (triggerRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+      setOpen(false);
+      setMobilePopoverPosition(null);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [open]);
   const customLabel = startDate && endDate
     ? `${new Date(`${startDate}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short" })} – ${new Date(`${endDate}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}`
     : "Pilih rentang tanggal";
@@ -232,10 +263,15 @@ function PeriodPicker({ onChange }: { onChange: (range: { from: string; to: stri
     if (window.matchMedia("(max-width: 620px)").matches && triggerRef.current) {
       const bounds = triggerRef.current.getBoundingClientRect();
       const menuWidth = Math.min(260, window.innerWidth - 24);
-      const menuHeight = Math.min(320, window.innerHeight - 24);
       const left = Math.max(12, Math.min(bounds.left, window.innerWidth - menuWidth - 12));
-      const top = Math.max(12, Math.min(bounds.bottom + 8, window.innerHeight - menuHeight - 12));
-      setMobilePopoverPosition({ left, top, maxHeight: window.innerHeight - top - 16 });
+      const desiredHeight = custom ? 350 : 230;
+      const spaceBelow = Math.max(0, window.innerHeight - bounds.bottom - 12);
+      const spaceAbove = Math.max(0, bounds.top - 12);
+      const placeBelow = spaceBelow >= Math.min(desiredHeight, 210) || spaceBelow >= spaceAbove;
+      const availableSpace = placeBelow ? spaceBelow : spaceAbove;
+      const maxHeight = Math.max(120, Math.min(desiredHeight, availableSpace));
+      const top = placeBelow ? bounds.bottom + 8 : Math.max(12, bounds.top - maxHeight - 8);
+      setMobilePopoverPosition({ left, top, maxHeight });
     } else setMobilePopoverPosition(null);
     setOpen(true);
   };
@@ -250,19 +286,20 @@ function PeriodPicker({ onChange }: { onChange: (range: { from: string; to: stri
       onChange({ from: fmt(from), to: fmt(to) }); setOpen(false);
     }
   };
+  const popover = open && <div ref={popoverRef} className={"period-popover" + (darkMode ? " is-dark" : "")} role="dialog" aria-label="Pilih periode laporan" style={mobilePopoverPosition ? { position: "fixed", left: mobilePopoverPosition.left, right: "auto", top: mobilePopoverPosition.top, width: "min(260px, calc(100vw - 24px))", maxHeight: mobilePopoverPosition.maxHeight, overflowY: "auto" } : undefined}>
+    <p>Periode laporan</p>
+    <div className="period-options">{["Bulan ini", "Tahun ini", "7 hari terakhir", "Rentang kustom"].map((value) => <button type="button" key={value} className={period === value ? "selected" : ""} onClick={() => choose(value)}>{value}</button>)}</div>
+    {custom && <div className="period-dates"><label>Mulai<input type="date" value={startDate} max={endDate} onChange={(event) => setStartDate(event.target.value)} /></label><label>Sampai<input type="date" value={endDate} min={startDate} onChange={(event) => setEndDate(event.target.value)} /></label><button type="button" className="period-apply" onClick={() => { if (startDate && endDate) onChange({ from: startDate, to: endDate }); setOpen(false); }}>Terapkan</button></div>}
+  </div>;
   return <div className="period-picker">
     <button ref={triggerRef} className="dashboard-month" type="button" aria-expanded={open} aria-haspopup="dialog" onClick={togglePeriodPicker}>
       <CalendarDays className="calendar-icon" size={17} aria-hidden="true" /><span>{custom ? customLabel : period}</span><ChevronDown className={`period-chevron${open ? " is-open" : ""}`} size={15} aria-hidden="true" />
     </button>
-    {open && <div className="period-popover" role="dialog" aria-label="Pilih periode laporan" style={mobilePopoverPosition ? { position: "fixed", left: mobilePopoverPosition.left, right: "auto", top: mobilePopoverPosition.top, width: "min(260px, calc(100vw - 24px))", maxHeight: mobilePopoverPosition.maxHeight, overflowY: "auto" } : undefined}>
-      <p>Periode laporan</p>
-      <div className="period-options">{["Bulan ini", "Tahun ini", "7 hari terakhir", "Rentang kustom"].map((value) => <button type="button" key={value} className={period === value ? "selected" : ""} onClick={() => choose(value)}>{value}</button>)}</div>
-      {custom && <div className="period-dates"><label>Mulai<input type="date" value={startDate} max={endDate} onChange={(event) => setStartDate(event.target.value)} /></label><label>Sampai<input type="date" value={endDate} min={startDate} onChange={(event) => setEndDate(event.target.value)} /></label><button type="button" className="period-apply" onClick={() => { if (startDate && endDate) onChange({ from: startDate, to: endDate }); setOpen(false); }}>Terapkan</button></div>}
-    </div>}
+    {mobilePopoverPosition && popover ? createPortal(popover, document.body) : popover}
   </div>;
 }
 
-function Dashboard({ goTo }: { goTo: (page: PageKey) => void }) {
+function Dashboard({ goTo, darkMode }: { goTo: (page: PageKey) => void; darkMode: boolean }) {
   const [range, setRange] = useState(currentMonthRange);
   const [data, setData] = useState<any>(null);
   const [loadError, setLoadError] = useState(false);
@@ -286,7 +323,7 @@ function Dashboard({ goTo }: { goTo: (page: PageKey) => void }) {
     <>
       <div className="welcome-row">
         <div><p className="eyebrow">{todayLabel}</p><h1>{greeting}, Ibu Aya</h1><p>Ringkasan aktivitas {periodLabel(range.from, range.to)}.</p></div>
-        <PeriodPicker onChange={setRange} />
+        <PeriodPicker darkMode={darkMode} onChange={setRange} />
       </div>
       <div className="stat-grid dashboard-stat-grid">
         <StatCard label="Total Pesanan" value={loading ? "Memuat…" : stats ? String(stats.orders) : "—"} icon={ClipboardList} change={displayPercent(stats?.orders_change_percent)} changeCaption="dari periode sebelumnya" />
@@ -449,6 +486,9 @@ function DataPage({ page, notify }: { page: PageKey; notify: (s: string) => void
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const isServiceTable = page === "layanan";
+  const tableFilterOptions = isServiceTable ? ["Semua Status", "Aktif", "Nonaktif"] : ["Semua Data", "Bulan Ini", "Bulan Lalu", "Tahun Ini"];
+  const [tableFilter, setTableFilter] = useState(isServiceTable ? "Semua Status" : "Semua Data");
   const [modal, setModal] = useState<null | { type: "add" | "edit" | "detail"; row?: Row }>(null);
   const [deleteRow, setDeleteRow] = useState<Row | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -456,21 +496,30 @@ function DataPage({ page, notify }: { page: PageKey; notify: (s: string) => void
   const [lookups, setLookups] = useState<{ customers: any[]; orders: any[] }>({ customers: [], orders: [] });
   const [lookupsLoading, setLookupsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
+  const pageSize = useResponsivePageSize(10);
+  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
+  const effectivePage = Math.min(currentPage, pageCount);
   const filtered = rows.filter((r) => Object.entries(r).filter(([key]) => !key.startsWith("_")).map(([, value]) => value).join(" ").toLowerCase().includes(query.toLowerCase()));
   const loadRows = async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: String(currentPage), per_page: "10" });
+      const params = new URLSearchParams({ page: String(effectivePage), per_page: String(pageSize) });
       if (debouncedQuery.trim()) params.set("search", debouncedQuery.trim());
+      if (isServiceTable) {
+        if (tableFilter !== "Semua Status") params.set("status", tableFilter);
+      } else {
+        const range = tablePeriodRange(tableFilter);
+        if (range) { params.set("from", range.from); params.set("to", range.to); }
+      }
       const payload = await apiRequest<any>(`/${resource}?${params}`);
-      setRows((payload.data || []).map((item: any) => normalizeApiRow(page, item))); setTotalCount(payload.meta?.total || 0);
+      setRows((payload.data || []).map((item: any) => normalizeApiRow(page, item))); setTotalCount(payload.total ?? payload.meta?.total ?? 0);
     }
     catch (error) { notify(error instanceof Error ? error.message : "Data gagal dimuat."); }
     finally { setLoading(false); }
   };
   useEffect(() => {
     void loadRows();
-  }, [page, currentPage, debouncedQuery]);
+  }, [page, effectivePage, pageSize, debouncedQuery, tableFilter]);
   useEffect(() => {
     const timer = window.setTimeout(() => { setCurrentPage(1); setDebouncedQuery(query); }, 280);
     return () => window.clearTimeout(timer);
@@ -482,8 +531,6 @@ function DataPage({ page, notify }: { page: PageKey; notify: (s: string) => void
       apiRequest<any>("/form-options").then((response) => setLookups({ customers: response.customers || [], orders: response.orders || [] })).catch((error) => notify(error instanceof Error ? error.message : "Data pilihan gagal dimuat.")).finally(() => setLookupsLoading(false));
     }
   };
-  const pageSize = 10;
-  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
   const pageRows = filtered;
   const total = null;
   const remove = async () => {
@@ -506,11 +553,11 @@ function DataPage({ page, notify }: { page: PageKey; notify: (s: string) => void
     <div className="page-heading"><div><h1>{config.title}</h1><p>{config.desc}</p></div><Button icon={Plus} onClick={() => openForm("add")}>{config.button}</Button></div>
     {total && <div className="finance-overview"><StatCard label={page === "pemasukan" ? "Total Pemasukan Bulan Ini" : "Total Pengeluaran Bulan Ini"} value={total} icon={page === "pemasukan" ? ArrowUpRight : ArrowDownRight} tone={page === "pemasukan" ? "teal" : "amber"} change={page === "pemasukan" ? "18%" : undefined} /><div className="glass-card mini-chart"><PanelTitle title={`Grafik ${config.title}`} subtitle="Pergerakan selama bulan Mei" /><LineChart /></div></div>}
     <div className="glass-card data-panel">
-      <div className="table-tools"><div className="search-box"><Search size={17} /><input value={query} onChange={(e) => { setQuery(e.target.value); setCurrentPage(1); }} placeholder={`Cari ${config.title.toLowerCase()}...`} /></div><div className="filter-group"><div className="filter-dropdown-with-icon"><CalendarDays className="calendar-icon" size={16} /><CustomDropdown label="Periode data" defaultValue="Bulan Ini" options={["Bulan Ini", "Bulan Lalu", "Tahun Ini"]} mobileIcon={Equalizer} /></div></div></div>
+      <div className="table-tools"><div className="search-box"><Search size={17} /><input value={query} onChange={(e) => { setQuery(e.target.value); setCurrentPage(1); }} placeholder={`Cari ${config.title.toLowerCase()}...`} /></div><div className="filter-group"><div className="filter-dropdown-with-icon">{!isServiceTable && <CalendarDays className="calendar-icon" size={16} />}<CustomDropdown label={isServiceTable ? "Filter status layanan" : "Filter periode data"} value={tableFilter} onChange={(value) => { setTableFilter(value); setCurrentPage(1); }} options={tableFilterOptions} mobileIcon={Equalizer} /></div></div></div>
       <div className="table-scroll" role="region" aria-label={`Tabel ${config.title}`} tabIndex={0}><table><thead><tr>{config.columns.map(([, label]) => <th key={label}>{label}</th>)}<th>Aksi</th></tr></thead>
         <tbody>{pageRows.map((row) => <tr key={row._id}>{config.columns.map(([key, label]) => <td key={key} data-label={label} className={key === "kode" ? "code" : ""}>{["status"].includes(key) ? <Badge>{row[key]}</Badge> : key === "nama" ? ["layanan", "ukuran", "pelanggan"].includes(page) ? <b>{row[key]}</b> : <div className="person-cell"><span>{(row[key] || "?").charAt(0)}</span><b>{row[key]}</b></div> : row[key]}</td>)}<td data-label="Aksi"><ActionMenu onDetail={() => void openDetail(row)} onEdit={() => openForm("edit", row)} onDelete={() => setDeleteRow(row)} /></td></tr>)}</tbody></table>
         {!filtered.length && <div className="empty-state"><span><Search size={19} /></span><b>{loading ? "Memuat data..." : "Data tidak ditemukan"}</b><p>{loading ? "Mengambil data dari database." : "Coba kata kunci lain atau tambahkan data baru."}</p></div>}</div>
-      <div className="pagination"><span>Menampilkan {totalCount ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, totalCount)} dari {totalCount} data</span><div className="pagination-controls"><button aria-label="Halaman sebelumnya" disabled={currentPage <= 1} onClick={() => setCurrentPage(currentPage - 1)}><ChevronLeft size={15} /></button><PageJump key={currentPage} page={currentPage} pageCount={pageCount} onPageChange={setCurrentPage} /><button aria-label="Halaman berikutnya" disabled={currentPage >= pageCount} onClick={() => setCurrentPage(currentPage + 1)}><ChevronRight size={15} /></button></div></div>
+      <div className="pagination"><span>Menampilkan {totalCount ? (effectivePage - 1) * pageSize + 1 : 0}–{Math.min(effectivePage * pageSize, totalCount)} dari {totalCount} data</span><div className="pagination-controls"><button aria-label="Halaman sebelumnya" disabled={effectivePage <= 1} onClick={() => setCurrentPage(effectivePage - 1)}><ChevronLeft size={15} /></button><PageJump key={effectivePage} page={effectivePage} pageCount={pageCount} onPageChange={setCurrentPage} /><button aria-label="Halaman berikutnya" disabled={effectivePage >= pageCount} onClick={() => setCurrentPage(effectivePage + 1)}><ChevronRight size={15} /></button></div></div>
     </div>
     {modal && <Modal title={`${modal.type === "add" ? "Tambah" : modal.type === "edit" ? "Edit" : "Detail"} ${config.title.replace("Data ", "")}`} detail={modal.type === "detail"} onClose={() => setModal(null)} onSave={save}>
       {modal.type === "detail" ? <EntityDetails page={page} row={modal.row} /> : lookupsLoading ? <div className="empty-state">Memuat pilihan formulir...</div> : <FormFields page={page} initial={modal.type === "edit" ? modal.row?._raw : undefined} customers={lookups.customers} orders={lookups.orders} />}
@@ -598,22 +645,24 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
   const [selected, setSelected] = useState<Row>({ _raw: {}, kode: "", nama: "", pesan: "", kerja: "Menunggu", ambil: "Belum Diambil", bayar: "Belum Bayar" });
   const [deleteRow, setDeleteRow] = useState<Row | null>(null);
   const [loading, setLoading] = useState(true);
-  const pageCount = Math.max(1, Math.ceil(total / 10));
+  const pageSize = useResponsivePageSize(10);
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const effectivePage = Math.min(currentPage, pageCount);
   const loadRows = async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: String(currentPage), per_page: "10" });
+      const params = new URLSearchParams({ page: String(effectivePage), per_page: String(pageSize) });
       if (debouncedQuery.trim()) params.set("search", debouncedQuery.trim());
       if (statusFilter !== "Semua Status") params.set("status", statusFilter);
       const response = await apiRequest<any>(`/orders?${params}`);
-      setRows((response.data || []).map(normalizeOrder)); setTotal(response.meta?.total || 0);
+      setRows((response.data || []).map(normalizeOrder)); setTotal(response.total ?? response.meta?.total ?? 0);
       if (response.stats) setStats(response.stats);
     } catch (error) { notify(error instanceof Error ? error.message : "Pesanan gagal dimuat."); }
     finally { setLoading(false); }
   };
   useEffect(() => {
     void loadRows();
-  }, [currentPage, debouncedQuery, statusFilter]);
+  }, [effectivePage, pageSize, debouncedQuery, statusFilter]);
   useEffect(() => {
     const timer = window.setTimeout(() => { setCurrentPage(1); setDebouncedQuery(query); }, 280);
     return () => window.clearTimeout(timer);
@@ -659,7 +708,7 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
         <tbody>{rows.map((row) => <tr key={row._id}><td data-label="Kode Pesanan" className="code">{row.kode}</td><td data-label="Pelanggan"><b>{row.nama}</b></td><td data-label="Tanggal Pesanan">{row.pesan}</td><td data-label="Tanggal Selesai">{row.selesai}</td><td data-label="Total Biaya"><b>{row.total}</b></td><td data-label="Status Kerja"><button className="clean" onClick={() => void open("status", row)}><Badge>{row.kerja}</Badge></button></td><td data-label="Pengambilan"><Badge>{row.ambil}</Badge></td><td data-label="Pembayaran"><Badge>{row.bayar}</Badge></td><td data-label="Aksi"><div className="actions"><button aria-label="Lihat pesanan" onClick={() => void open("detail", row)}><Eye size={16} /></button><button aria-label="Edit pesanan" onClick={() => void open("edit", row)}><Pencil size={16} /></button><button className="danger" aria-label="Hapus pesanan" onClick={() => setDeleteRow(row)}><Trash2 size={16} /></button></div></td></tr>)}</tbody></table>
         {!rows.length && <div className="empty-state"><span><Search size={19} /></span><b>{loading ? "Memuat data..." : "Belum ada pesanan"}</b><p>{loading ? "Mengambil pesanan dari database." : "Tambahkan pesanan untuk mulai mencatat pekerjaan."}</p></div>}
       </div>
-      <div className="pagination"><span>Menampilkan {total ? (currentPage - 1) * 10 + 1 : 0}–{Math.min(currentPage * 10, total)} dari {total} pesanan</span><div className="pagination-controls"><button aria-label="Halaman sebelumnya" disabled={currentPage <= 1} onClick={() => setCurrentPage(currentPage - 1)}><ChevronLeft size={15} /></button><PageJump key={currentPage} page={currentPage} pageCount={pageCount} onPageChange={setCurrentPage} /><button aria-label="Halaman berikutnya" disabled={currentPage >= pageCount} onClick={() => setCurrentPage(currentPage + 1)}><ChevronRight size={15} /></button></div></div>
+      <div className="pagination"><span>Menampilkan {total ? (effectivePage - 1) * pageSize + 1 : 0}–{Math.min(effectivePage * pageSize, total)} dari {total} pesanan</span><div className="pagination-controls"><button aria-label="Halaman sebelumnya" disabled={effectivePage <= 1} onClick={() => setCurrentPage(effectivePage - 1)}><ChevronLeft size={15} /></button><PageJump key={effectivePage} page={effectivePage} pageCount={pageCount} onPageChange={setCurrentPage} /><button aria-label="Halaman berikutnya" disabled={effectivePage >= pageCount} onClick={() => setCurrentPage(effectivePage + 1)}><ChevronRight size={15} /></button></div></div>
     </div>
     {modal === "add" && <Modal title="Tambah Pesanan" wide submitLabel="Simpan Pesanan" onClose={() => setModal(null)} onSave={save}>{formOptionsLoading ? <div className="empty-state">Memuat pelanggan dan layanan...</div> : <OrderFormFields customers={customers} services={services} />}</Modal>}
     {(modal === "edit" || modal === "status") && <Modal title={modal === "edit" ? "Edit Pesanan" : "Perbarui Status Pesanan"} onClose={() => setModal(null)} onSave={save}><div className="form-grid"><label><span>Status pengerjaan</span><CustomDropdown name="work_status" label="Status pengerjaan" defaultValue={selected.kerja} options={["Menunggu", "Diproses", "Selesai", "Dibatalkan"]} /></label><label><span>Status pengambilan</span><CustomDropdown name="pickup_status" label="Status pengambilan" defaultValue={selected.ambil} options={["Belum Diambil", "Sudah Diambil"]} /></label><label><span>Tanggal selesai</span><input type="date" name="due_date" defaultValue={selected._raw.due_date?.slice(0, 10) || ""} /></label></div><div className="info-callout"><Activity size={18} /><p>Pesanan hanya dapat ditandai <b>Sudah Diambil</b> jika pengerjaan sudah selesai dan pembayaran sudah lunas.</p></div></Modal>}
@@ -725,9 +774,10 @@ function ReportsPage() {
   const stats = data?.stats;
   const trends: TrendPoint[] = data?.trends || [];
   const transactions: Row[] = data?.transactions || [];
-  const transactionPageSize = 5;
+  const transactionPageSize = useResponsivePageSize(5);
   const transactionPageCount = Math.max(1, Math.ceil(transactions.length / transactionPageSize));
-  const pageTransactions = transactions.slice((transactionPage - 1) * transactionPageSize, transactionPage * transactionPageSize);
+  const effectiveTransactionPage = Math.min(transactionPage, transactionPageCount);
+  const pageTransactions = transactions.slice((effectiveTransactionPage - 1) * transactionPageSize, effectiveTransactionPage * transactionPageSize);
   const monthText = new Date(`${month}-01T00:00:00`).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
   const downloadReport = () => {
     if (loading || !data) return;
@@ -752,7 +802,7 @@ function ReportsPage() {
     <div className="glass-card report-filter"><div className="report-period-controls"><MonthPicker label="Pilih periode laporan" value={selectedMonth} onChange={setSelectedMonth} /><Button icon={Search} disabled={loading} onClick={() => setMonth(selectedMonth)}>Tampilkan</Button></div></div>
     <div className="stat-grid"><StatCard label="Jumlah Pesanan" value={loading ? "Memuat…" : stats ? String(stats?.orders ?? "—") : "—"} icon={ClipboardList} change={stats?.orders_change_percent == null ? undefined : `${stats?.orders_change_percent}%`} /><StatCard label="Total Pelanggan" value={loading ? "Memuat…" : String(stats?.customers ?? "—")} icon={Users} tone="teal" /><StatCard label="Total Pendapatan" value={loading ? "Memuat…" : stats ? idr(stats.revenue) : "—"} icon={TrendingUp} change={stats?.revenue_change_percent == null ? undefined : `${stats?.revenue_change_percent}%`} tone="blue" /><StatCard label="Total Pengeluaran" value={loading ? "Memuat…" : stats ? idr(stats.expenses) : "—"} icon={Wallet} tone="amber" /></div>
     <div className="dashboard-grid report-charts"><div className="glass-card chart-panel"><PanelTitle title="Grafik Jumlah Pesanan" subtitle={`Perkembangan pesanan selama ${monthText}`} /><ChartSummary value={loading ? "Memuat…" : stats ? String(stats.orders) : "—"} caption="Total pesanan pada periode ini" change={stats?.orders_change_percent == null ? undefined : `${stats.orders_change_percent > 0 ? "+" : ""}${stats.orders_change_percent}%`} /><LineChart data={trends} metric="orders" /></div><div className="glass-card chart-panel"><PanelTitle title="Arus Keuangan" subtitle="Pemasukan dan pengeluaran" /><ChartSummary value={loading ? "Memuat…" : stats ? idr(stats.revenue) : "—"} caption="Total pemasukan pada periode ini" change={stats?.revenue_change_percent == null ? undefined : `${stats.revenue_change_percent > 0 ? "+" : ""}${stats.revenue_change_percent}%`} secondary={{ label: "Pengeluaran", value: loading ? "…" : stats ? idr(stats.expenses) : "—" }} /><LineChart data={trends} dual /></div></div>
-    <div className="glass-card table-panel"><PanelTitle title="Ringkasan Transaksi" subtitle={`Transaksi pada ${monthText}`} /><div className="table-scroll" role="region" aria-label="Ringkasan transaksi" tabIndex={0}><table><thead><tr><th>Tanggal</th><th>Referensi</th><th>Keterangan</th><th>Jenis</th><th>Nominal</th></tr></thead><tbody>{pageTransactions.map((row: any, index: number) => <tr key={`${row.type}-${row.reference}-${(transactionPage - 1) * transactionPageSize + index}`}><td data-label="Tanggal">{displayDate(row.date)}</td><td data-label="Referensi" className="code">{row.reference}</td><td data-label="Keterangan">{row.description || "—"}</td><td data-label="Jenis"><Badge>{row.type}</Badge></td><td data-label="Nominal"><b>{idr(row.amount)}</b></td></tr>)}</tbody></table>{!loading && !transactions.length && <div className="empty-state"><b>{data ? "Belum ada transaksi pada periode ini" : "Data transaksi gagal dimuat"}</b><p>Transaksi yang tersimpan akan tampil di sini.</p></div>}</div>{transactions.length > transactionPageSize && <div className="pagination report-pagination"><span>Menampilkan {(transactionPage - 1) * transactionPageSize + 1}–{Math.min(transactionPage * transactionPageSize, transactions.length)} dari {transactions.length} transaksi</span><div className="pagination-controls"><button aria-label="Halaman transaksi sebelumnya" disabled={transactionPage <= 1} onClick={() => setTransactionPage(transactionPage - 1)}><ChevronLeft size={15} /></button><PageJump key={transactionPage} page={transactionPage} pageCount={transactionPageCount} onPageChange={setTransactionPage} /><button aria-label="Halaman transaksi berikutnya" disabled={transactionPage >= transactionPageCount} onClick={() => setTransactionPage(transactionPage + 1)}><ChevronRight size={15} /></button></div></div>}</div>
+    <div className="glass-card table-panel"><PanelTitle title="Ringkasan Transaksi" subtitle={`Transaksi pada ${monthText}`} /><div className="table-scroll" role="region" aria-label="Ringkasan transaksi" tabIndex={0}><table><thead><tr><th>Tanggal</th><th>Referensi</th><th>Keterangan</th><th>Jenis</th><th>Nominal</th></tr></thead><tbody>{pageTransactions.map((row: any, index: number) => <tr key={`${row.type}-${row.reference}-${(effectiveTransactionPage - 1) * transactionPageSize + index}`}><td data-label="Tanggal">{displayDate(row.date)}</td><td data-label="Referensi" className="code">{row.reference}</td><td data-label="Keterangan">{row.description || "—"}</td><td data-label="Jenis"><Badge>{row.type}</Badge></td><td data-label="Nominal"><b>{idr(row.amount)}</b></td></tr>)}</tbody></table>{!loading && !transactions.length && <div className="empty-state"><b>{data ? "Belum ada transaksi pada periode ini" : "Data transaksi gagal dimuat"}</b><p>Transaksi yang tersimpan akan tampil di sini.</p></div>}</div>{transactions.length > transactionPageSize && <div className="pagination report-pagination"><span>Menampilkan {(effectiveTransactionPage - 1) * transactionPageSize + 1}–{Math.min(effectiveTransactionPage * transactionPageSize, transactions.length)} dari {transactions.length} transaksi</span><div className="pagination-controls"><button aria-label="Halaman transaksi sebelumnya" disabled={effectiveTransactionPage <= 1} onClick={() => setTransactionPage(effectiveTransactionPage - 1)}><ChevronLeft size={15} /></button><PageJump key={effectiveTransactionPage} page={effectiveTransactionPage} pageCount={transactionPageCount} onPageChange={setTransactionPage} /><button aria-label="Halaman transaksi berikutnya" disabled={effectiveTransactionPage >= transactionPageCount} onClick={() => setTransactionPage(effectiveTransactionPage + 1)}><ChevronRight size={15} /></button></div></div>}</div>
   </div>;
 }
 function AnalysisPage() {
@@ -909,7 +959,7 @@ export default function App() {
     <div className="main-shell">
       <header className="topbar"><div className="top-left"><button className="menu-button" aria-label="Buka menu" onClick={() => setSidebarOpen(true)}><Menu size={21} /></button><div className="breadcrumb"><span>AYWISE</span><ChevronRight size={14} /><b>{currentLabel}</b></div></div><div className="top-actions"><LiveClock /><button className="theme-toggle" type="button" aria-label={darkMode ? "Aktifkan mode terang" : "Aktifkan mode gelap"} title={darkMode ? "Mode terang" : "Mode gelap"} aria-pressed={darkMode} onClick={(event) => toggleTheme(event.currentTarget)}><span className={`theme-icon-stack${darkMode ? " is-dark" : ""}`} aria-hidden="true"><Moon className="theme-moon" size={18} /><Sun className="theme-sun" size={18} /></span></button><div className="business-name"><div>{(user?.name || "AY").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</div><span><b>{user?.name || "Pemilik"}</b></span></div></div></header>
       <main>
-        {page === "dashboard" && <Dashboard goTo={navigate} />}
+        {page === "dashboard" && <Dashboard goTo={navigate} darkMode={darkMode} />}
         {configs[page] && <DataPage key={page} page={page} notify={notify} />}
         {page === "pesanan" && <OrdersPage notify={notify} />}
         {page === "laporan" && <ReportsPage />}

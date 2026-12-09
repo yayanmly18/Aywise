@@ -12,7 +12,10 @@ class CustomerController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Customer::query()->withCount('orders')->latest('id');
+        $query = Customer::query()->withCount('orders')
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->date('from')))
+            ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->date('to')))
+            ->latest('id');
         if ($search = $request->string('search')->toString()) {
             $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
                 ->orWhere('customer_code', 'like', "%{$search}%")

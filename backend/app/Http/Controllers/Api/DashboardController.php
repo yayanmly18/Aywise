@@ -68,9 +68,9 @@ class DashboardController extends Controller
             ],
             'trends' => $trends, 'recent_orders' => $recentOrders, 'activities' => $activities,
             'transactions' => collect()
-                ->merge(Income::where('user_id', $userId)->whereBetween('income_date', [$start, $end])->with('order:id,order_code')->latest('income_date')->limit(50)->get()->map(fn ($item) => ['date' => $item->income_date, 'reference' => $item->order?->order_code ?? 'Manual', 'description' => $item->description, 'type' => 'Pemasukan', 'amount' => (float) $item->amount]))
-                ->merge(Expense::where('user_id', $userId)->whereBetween('expense_date', [$start, $end])->latest('expense_date')->limit(50)->get()->map(fn ($item) => ['date' => $item->expense_date, 'reference' => 'EXP-'.$item->id, 'description' => $item->description, 'type' => 'Pengeluaran', 'amount' => (float) $item->amount]))
-                ->sortByDesc('date')->take(50)->values(),
+                ->merge(Income::where('user_id', $userId)->whereBetween('income_date', [$start, $end])->with('order:id,order_code')->latest('income_date')->get()->map(fn ($item) => ['date' => $item->income_date, 'reference' => $item->order?->order_code ?? 'Manual', 'description' => $item->description, 'type' => 'Pemasukan', 'amount' => (float) $item->amount]))
+                ->merge(Expense::where('user_id', $userId)->whereBetween('expense_date', [$start, $end])->latest('expense_date')->get()->map(fn ($item) => ['date' => $item->expense_date, 'reference' => 'EXP-'.$item->id, 'description' => $item->description, 'type' => 'Pengeluaran', 'amount' => (float) $item->amount]))
+                ->sortByDesc('date')->values(),
         ]]);
     }
 

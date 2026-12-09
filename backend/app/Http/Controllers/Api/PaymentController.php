@@ -17,6 +17,8 @@ class PaymentController extends Controller
     {
         $query = Payment::with('order.customer')->latest('id')
             ->when($request->filled('status'), fn ($q) => $q->where('payment_status', $request->string('status')))
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('payment_date', '>=', $request->date('from')))
+            ->when($request->filled('to'), fn ($q) => $q->whereDate('payment_date', '<=', $request->date('to')))
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = $request->string('search')->toString();
                 $q->whereHas('order', fn ($order) => $order->where('order_code', 'like', "%{$search}%")
