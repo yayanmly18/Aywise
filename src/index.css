@@ -1848,10 +1848,13 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
   .page-heading > .btn { align-self: flex-start; max-width: 100%; }
   .heading-actions { width: 100%; flex-wrap: wrap; }
   .heading-actions > .btn { flex: 1 1 140px; }
-  .table-tools { align-items: stretch; flex-direction: column; gap: 11px; }
-  .table-tools .search-box { width: 100%; min-width: 0; }
-  .table-tools .filter-group { width: 100%; min-width: 0; justify-content: flex-start; }
-  .filter-dropdown-with-icon { max-width: 100%; }
+  .table-tools { align-items: center; flex-direction: row; gap: 8px; }
+  .table-tools .search-box { flex: 1 1 0; width: auto; min-width: 0; }
+  .table-tools .filter-group { flex: 0 0 auto; width: auto; min-width: 0; justify-content: flex-start; overflow: visible; }
+  .table-tools .filter-group > .custom-dropdown { width: 138px; min-width: 0; flex: 0 0 138px; }
+  .table-tools .filter-group .custom-dropdown-trigger { gap: 5px; padding-inline: 8px; }
+  .table-tools .filter-group .custom-dropdown-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .table-tools .filter-dropdown-with-icon { max-width: 42px; flex: 0 0 42px; }
   .report-filter { align-items: flex-end; flex-direction: row; gap: 9px; padding: 13px; }
   .report-filter > div { flex: 1 1 auto; width: auto; min-width: 0; }
   .report-filter input[type="month"] { min-width: 0; height: 42px; padding: 0 8px; font-size: 12px; }
@@ -1878,8 +1881,81 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
   .data-panel .filter-dropdown-with-icon .custom-dropdown { width: 40px; min-width: 40px; flex: none; }
   .data-panel .filter-dropdown-with-icon .custom-dropdown-trigger { width: 40px; min-width: 40px; min-height: 40px; padding: 0; justify-content: center; }
   .data-panel .filter-dropdown-with-icon .custom-dropdown-trigger > span,
-  .data-panel .filter-dropdown-with-icon .custom-dropdown-trigger > svg:last-child { display: none; }
+  .data-panel .filter-dropdown-with-icon .custom-dropdown-trigger > svg:last-child,
+  .data-panel .filter-dropdown-with-icon .custom-dropdown-trigger > i:last-child { display: none; }
   .data-panel .filter-dropdown-with-icon .custom-dropdown-mobile-icon { display: inline-block; }
+}
+@media (max-width: 620px) {
+  .table-scroll,
+  .data-panel .table-scroll { overflow: visible; }
+  .table-scroll > table { display: block; width: 100%; min-width: 0; }
+  .table-scroll > table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .table-scroll > table > tbody { display: grid; gap: 10px; }
+  .table-scroll > table > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid #dfe2e7;
+    border-radius: 14px;
+    background: #fff;
+  }
+  .table-scroll > table > tbody > tr > td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+    padding: 8px 3px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    border-bottom: 1px solid #edf0f3;
+  }
+  .table-scroll > table > tbody > tr > td::before {
+    content: attr(data-label);
+    color: #68717e;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .table-scroll > table > tbody > tr > td[data-label="Aksi"] {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 0;
+  }
+  .table-scroll > table > tbody > tr > td[data-label="Aksi"]::before { color: #68717e; }
+  .table-scroll > table > tbody > tr > td .person-cell { min-width: 0; white-space: normal; }
+  .table-scroll > table > tbody > tr > td .actions { margin-left: auto; }
+  .order-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .order-stats > .stat-card { min-height: 94px; padding: 13px; gap: 9px; }
+  .order-stats .stat-icon { width: 34px; height: 34px; border-radius: 10px; }
+  .order-stats .stat-copy > span { min-height: 26px; margin-bottom: 4px; font-size: 10px; line-height: 1.3; overflow-wrap: anywhere; }
+  .order-stats .stat-copy strong { font-size: 18px; }
+  .orders-table-scroll > table > tbody > tr { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 8px; padding: 8px 10px; }
+  .orders-table-scroll > table > tbody > tr > td { grid-column: span 3; padding-inline: 2px; }
+  .orders-table-scroll > table > tbody > tr > td[data-label="Pelanggan"],
+  .orders-table-scroll > table > tbody > tr > td[data-label="Aksi"] { grid-column: 1 / -1; }
+  .orders-table-scroll > table > tbody > tr > td[data-label="Status Kerja"],
+  .orders-table-scroll > table > tbody > tr > td[data-label="Pengambilan"],
+  .orders-table-scroll > table > tbody > tr > td[data-label="Pembayaran"] { grid-column: span 2; }
+  .orders-table-scroll .badge { max-width: 100%; padding-inline: 6px; white-space: normal; }
+  .orders-table-scroll > table > tbody > tr > td[data-label="Aksi"] .actions { gap: 8px; }
+  .dark-mode .table-scroll > table > tbody > tr { background: #262b33; border-color: #424852; }
+  .dark-mode .table-scroll > table > tbody > tr > td { color: #e1e4e9; border-bottom-color: #3a4049; }
+  .dark-mode .table-scroll > table > tbody > tr > td::before { color: #adb5c1; }
 }
 @media (max-width: 460px) {
   .dashboard-stat-grid .stat-copy { padding-right: 0; }
@@ -2451,10 +2527,22 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .glass-card .fuzzy-bars strong { color: #f1f2ff; }
 .glass-card .fuzzy-bars > div > div { background: #333b60; }
 
-.topbar-clock { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding-right: 12px; border-right: 1px solid #dedee1; color: #536f9e; font-size: 18px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.topbar-clock svg { flex: none; }
+.topbar-clock { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding-right: 12px; border-right: 1px solid #dedee1; color: #111827; font-size: 18px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.topbar-clock svg, .topbar-clock i { flex: none; color: inherit; }
 .dark-mode .topbar-clock { color: #dce5f3; border-right-color: #4b4f57; }
-@media (max-width: 560px) { .topbar-clock { gap: 5px; min-height: 38px; padding-right: 7px; font-size: 15px; } .topbar-clock svg { width: 15px; height: 15px; } }
+.dark-mode .menu-button { color: #fff; }
+@media (max-width: 560px) {
+  .topbar { padding-inline: 9px; gap: 4px; }
+  .top-left { flex: 1; gap: 5px; }
+  .menu-button { margin-right: 0; }
+  .breadcrumb { min-width: 0; max-width: 100%; padding-inline: 8px; }
+  .breadcrumb b { max-width: 100%; }
+  .top-actions { flex: none; gap: 4px; }
+  .topbar-clock { gap: 4px; min-height: 38px; padding-right: 4px; font-size: 14px; border-right: 0; }
+  .topbar-clock i { font-size: 14px !important; }
+  .topbar-clock-seconds { display: none; }
+  .business-name > div { width: 34px; height: 34px; }
+}
 .glass-card .donut::after { background: #1a2040; }
 .glass-card .donut strong, .glass-card .status-list > div > strong { color: #fff; }
 .glass-card .donut span, .glass-card .status-list > div { color: #b8bfd9; }
@@ -2470,3 +2558,403 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .glass-card .badge-blue { color: #b9b0ff; background: rgba(135, 120, 255, .17); }
 .glass-card .badge-amber { color: #f5cf9b; background: rgba(225, 178, 123, .16); }
 .glass-card .badge-red { color: #ffafd9; background: rgba(237, 88, 184, .15); }
+.report-page .report-pagination { justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; }
+.report-page .report-pagination > span { display: block; color: #68717e; font-size: 11px; }
+.report-page .report-pagination .pagination-controls { align-items: center; gap: 7px; }
+@media (max-width: 620px) {
+  .report-page .report-pagination { align-items: center; flex-direction: row; flex-wrap: wrap; padding: 12px; }
+  .report-page .report-pagination > span { flex: 1 0 100%; text-align: center; }
+  .report-page .report-pagination .pagination-controls { margin: 0 auto; }
+  .report-page .report-pagination .page-jump { gap: 5px; font-size: 11px; }
+  .report-page .report-pagination .page-jump input { width: 44px; }
+}
+
+@media (max-width: 460px) {
+  .recommendation-card.analyzed { grid-template-columns: 72px minmax(0, 1fr); }
+  .recommendation-card.analyzed .score-ring {
+    width: 68px;
+    height: 68px;
+  }
+  .recommendation-card.analyzed .score-ring > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    white-space: nowrap;
+  }
+  .recommendation-card.analyzed .score-ring strong {
+    font-size: clamp(10px, 3vw, 11px);
+    line-height: 1;
+    letter-spacing: -.05em;
+    font-variant-numeric: tabular-nums;
+  }
+  .recommendation-card.analyzed .score-ring span {
+    font-size: 7px;
+    line-height: 1;
+  }
+}
+
+
+/* Responsive layout for the analysis and recommendation page. */
+@media (max-width: 700px) {
+  .analysis-hero {
+    align-items: flex-start;
+    padding: 18px;
+  }
+  .analysis-hero > div { min-width: 0; gap: 11px; }
+  .analysis-icon { flex: 0 0 44px; width: 44px; height: 44px; }
+  .analysis-hero h1 { font-size: 19px; line-height: 1.25; }
+  .analysis-hero p:last-child { max-width: 38ch; font-size: 12px; line-height: 1.5; }
+  .analysis-period-card { padding: 17px; }
+  .analysis-period-heading { align-items: stretch; gap: 12px; }
+  .analysis-period-heading > div { min-width: 0; }
+  .analysis-period-heading h2 { margin: 4px 0; }
+  .analysis-period-select { width: 100%; min-width: 0; }
+  .analysis-period-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .analysis-period-metrics > div { min-width: 0; padding: 11px 9px; }
+  .analysis-period-metrics strong { overflow-wrap: anywhere; font-size: clamp(14px, 3vw, 18px); }
+  .analysis-grid { grid-template-columns: minmax(0, 1fr); gap: 11px; }
+  .analysis-grid .fuzzy-summary { min-width: 0; padding: 16px; }
+  .analysis-grid .panel-title { margin-bottom: 15px; }
+  .fuzzy-bars { gap: 12px; }
+  .fuzzy-bars > div { min-width: 0; grid-template-columns: minmax(100px, 1.1fr) minmax(36px, 2fr) 34px; gap: 8px; }
+  .fuzzy-bars > div > span { min-width: 0; overflow-wrap: anywhere; }
+  .recommendation-card.analyzed {
+    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-areas: "score kicker" "score title" "copy copy" "note note";
+    align-items: center;
+    gap: 8px 12px;
+    padding: 17px;
+    text-align: left;
+  }
+  .recommendation-card.analyzed .score-ring { width: 68px; height: 68px; margin: 0; }
+  .recommendation-card.analyzed .score-ring > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    white-space: nowrap;
+  }
+  .recommendation-card.analyzed .score-ring strong {
+    font-size: clamp(11px, 2.8vw, 13px);
+    line-height: 1;
+    letter-spacing: -.05em;
+    font-variant-numeric: tabular-nums;
+  }
+  .recommendation-card.analyzed .score-ring span { font-size: 8px; line-height: 1; }
+  .recommendation-card.analyzed > p:not(.rec-text) {
+    align-self: center;
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.45;
+    letter-spacing: .06em;
+    overflow-wrap: anywhere;
+  }
+  .recommendation-card.analyzed h2 {
+    align-self: center;
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .recommendation-card.analyzed .rec-text {
+    max-width: none;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    text-align: left;
+  }
+  .recommendation-card.analyzed .rec-note {
+    align-items: flex-start;
+    gap: 9px;
+    width: 100%;
+    max-width: none;
+    margin: 2px 0 0;
+    padding: 10px 11px;
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .recommendation-card.analyzed .rec-note svg { flex: 0 0 16px; margin-top: 1px; }
+}
+
+@media (max-width: 460px) {
+  .analysis-hero { padding: 15px; }
+  .analysis-hero > div { align-items: flex-start; gap: 9px; }
+  .analysis-icon { flex-basis: 40px; width: 40px; height: 40px; }
+  .analysis-hero h1 { font-size: 17px; }
+  .analysis-hero .eyebrow { font-size: 9px; }
+  .analysis-hero p:last-child { font-size: 11px; }
+  .analysis-period-card { padding: 14px; }
+  .analysis-period-heading h2 { font-size: 16px; }
+  .analysis-period-heading p:last-child { font-size: 11px; line-height: 1.45; }
+  .analysis-period-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .analysis-period-metrics > div { min-height: 82px; padding: 11px; }
+  .analysis-period-metrics > div:last-child { grid-column: 1 / -1; }
+  .analysis-period-metrics span,
+  .analysis-period-metrics small { font-size: 10px; }
+  .analysis-period-metrics strong { font-size: clamp(15px, 4.4vw, 18px); }
+  .analysis-grid .fuzzy-summary { padding: 14px; }
+  .analysis-grid .panel-title h3 { font-size: 14px; }
+  .analysis-grid .panel-title p { font-size: 11px; line-height: 1.45; }
+  .fuzzy-bars > div { grid-template-columns: minmax(94px, 1.15fr) minmax(34px, 2fr) 32px; gap: 7px; font-size: 10px; }
+  .fuzzy-bars strong { font-size: 10px; }
+  .recommendation-card.analyzed { grid-template-columns: 72px minmax(0, 1fr); gap: 8px 10px; padding: 15px; }
+  .recommendation-card.analyzed .score-ring { width: 68px; height: 68px; }
+  .recommendation-card.analyzed > p:not(.rec-text) { font-size: 9px; }
+  .recommendation-card.analyzed h2 { font-size: 16px; }
+  .recommendation-card.analyzed .rec-text { font-size: 14px; }
+  .recommendation-card.analyzed .rec-note { padding: 9px; font-size: 10px; }
+}
+@media (min-width: 701px) {
+  .recommendation-card.analyzed .score-ring > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .recommendation-card.analyzed .score-ring strong {
+    font-size: 20px;
+    line-height: 1;
+    letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .recommendation-card.analyzed .score-ring span {
+    font-size: 9px;
+    line-height: 1;
+  }
+}
+
+/* Compact month controls on report and analysis screens. */
+@media (max-width: 700px) {
+  .analysis-period-select {
+    align-self: flex-start;
+    width: min(100%, 230px);
+    min-width: 0;
+    padding-inline: 10px;
+  }
+  .analysis-period-select input[type="month"] {
+    width: 100%;
+    height: 40px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 620px) {
+  .report-filter {
+    align-items: flex-end;
+    flex-direction: row;
+    gap: 9px;
+    padding: 13px;
+  }
+  .report-filter > div {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+  .report-filter input[type="month"] {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .report-filter .btn {
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 40px;
+    padding-inline: 11px;
+    align-self: flex-end;
+  }
+}
+
+/* Reusable compact month selector for reports and analysis. */
+.month-picker {
+  position: relative;
+  width: min(100%, 240px);
+  min-width: 0;
+}
+.month-picker-trigger {
+  min-height: 42px;
+  justify-content: flex-start;
+  gap: 9px;
+  padding-inline: 11px;
+}
+.month-picker-trigger > svg:first-child { flex: 0 0 16px; }
+.month-picker-trigger > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+.month-picker-menu {
+  right: auto;
+  left: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  gap: 9px;
+  width: min(260px, calc(100vw - 32px));
+  min-width: 0;
+  padding: 12px;
+}
+.month-picker-menu label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: #555a62;
+  font-size: 11px;
+  font-weight: 600;
+}
+.month-picker-menu select {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 9px;
+  border: 1px solid #c9ced7;
+  border-radius: 9px;
+  color: #292a2f;
+  background: #fff;
+  font: 500 13px "DM Sans", sans-serif;
+}
+.month-picker-menu select:focus-visible {
+  outline: 3px solid rgba(83, 111, 158, .2);
+  border-color: #536f9e;
+}
+.dark-mode .glass-card .month-picker-menu label { color: #d7dcf2; }
+.dark-mode .glass-card .month-picker-menu select {
+  color: #f2f4ff;
+  background: #242b51;
+  border-color: #414b75;
+  color-scheme: dark;
+}
+@media (max-width: 620px) {
+  .month-picker { width: min(100%, 230px); }
+  .month-picker-trigger { min-height: 40px; font-size: 12px; }
+  .month-picker-menu { width: min(252px, calc(100vw - 32px)); }
+}
+
+/* Apply the selected analysis month only after an explicit action. */
+.analysis-period-controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 0 0 auto;
+}
+.analysis-period-controls .btn { min-height: 42px; white-space: nowrap; }
+.report-filter .btn {
+  min-height: 42px;
+  gap: 7px;
+  padding-inline: 13px;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .analysis-period-controls {
+    align-items: stretch;
+    align-self: flex-start;
+    flex-direction: column;
+    width: min(100%, 230px);
+  }
+  .analysis-period-controls .month-picker { width: 100%; }
+  .analysis-period-controls .btn { min-height: 40px; justify-content: center; }
+}
+@media (max-width: 620px) {
+  .report-filter .btn {
+    min-height: 40px;
+    padding-inline: 11px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  .analysis-period-controls {
+    align-items: center;
+    align-self: stretch;
+    flex-direction: row;
+    width: 100%;
+    gap: 8px;
+  }
+  .analysis-period-controls .month-picker {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+  .analysis-period-controls .month-picker-trigger { min-width: 0; }
+  .analysis-period-controls .btn {
+    flex: 0 0 auto;
+    min-width: 104px;
+    min-height: 40px;
+    justify-content: center;
+  }
+}
+
+.report-filter {
+  min-height: 0;
+  justify-content: flex-start;
+  padding: 14px 16px;
+}
+.report-filter > .report-period-controls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 360px);
+  min-width: 0;
+}
+.report-period-controls .month-picker { flex: 1 1 0; width: auto; min-width: 0; }
+.report-period-controls .btn {
+  flex: 0 0 auto;
+  min-width: 104px;
+  min-height: 40px;
+  justify-content: center;
+  padding-inline: 11px;
+  white-space: nowrap;
+}
+@media (max-width: 620px) {
+  .report-filter { align-items: center; flex-direction: row; }
+  .report-filter > .report-period-controls { width: 100%; }
+}
+
+/* Muted indigo action buttons for dark mode. */
+.dark-mode .btn-primary,
+.dark-mode .period-apply,
+.dark-mode .glass-card .report-filter .btn-primary,
+.dark-mode .pagination button.active,
+.dark-mode .pagination .pagination-controls > button.active {
+  color: #f4f1ff;
+  background: #514b70;
+  border-color: #665f89;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
+}
+.dark-mode .btn-primary:hover,
+.dark-mode .period-apply:hover,
+.dark-mode .glass-card .report-filter .btn-primary:hover,
+.dark-mode .pagination button.active:hover,
+.dark-mode .pagination .pagination-controls > button.active:hover {
+  color: #fff;
+  background: #5d567c;
+  border-color: #766d9e;
+}
+.dark-mode .btn-primary:focus-visible,
+.dark-mode .period-apply:focus-visible,
+.dark-mode .pagination button.active:focus-visible {
+  outline: 2px solid #a79bcf;
+  outline-offset: 2px;
+}
+
+.analysis-page-heading {
+  margin-bottom: 16px;
+  gap: 8px;
+}
+.analysis-page-heading h1 { margin: 0 0 5px; }
+.analysis-page-heading p { max-width: 62ch; line-height: 1.5; }
+@media (max-width: 620px) {
+  .analysis-page-heading { margin-bottom: 13px; }
+  .analysis-page-heading h1 { font-size: 21px; }
+  .analysis-page-heading p { font-size: 12px; }
+}
