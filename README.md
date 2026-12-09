@@ -9,15 +9,22 @@ AYWISE Tailor adalah aplikasi dashboard untuk membantu usaha jahit mengelola dat
 - **Data Ukuran** — simpan tanggal pengukuran serta ukuran dada, pinggang, pinggul, bahu, lengan, dan panjang pakaian, terhubung dengan pelanggan.
 - **Data Layanan** — kelola jenis layanan jahit, deskripsi, harga standar, dan status aktif.
 - **Data Pesanan** — buat pesanan dengan beberapa item pakaian, layanan, jumlah, dan data ukuran; pantau proses serta pengambilan pesanan.
+- **Cetak Label** — cetak kode pesanan, nama pelanggan, pakaian, layanan, dan tanggal pesanan dari detail pesanan.
 - **Pembayaran** — catat status dan metode pembayaran yang terkait dengan pesanan.
 - **Pemasukan dan Pengeluaran** — catat transaksi usaha dan pantau nominalnya.
 - **Laporan Usaha** — pilih bulan untuk melihat statistik dan rincian transaksi, lalu ekspor laporan bulanan yang dapat dibuka di Excel.
 - **Analisis & Rekomendasi** — lihat analisis bulanan berdasarkan data usaha.
 - **Tampilan** — pencarian dan filter data, tema gelap, serta navigasi sidebar yang dapat diringkas.
 
+### Cetak label
+
+Pilih **Cetak Label** dari detail pesanan, lalu pilih **Cetak Label** pada pratinjau untuk membuka dialog cetak perangkat. Tata letak label disiapkan untuk kertas thermal 58 × 80 mm. Sesuaikan ukuran kertas dan skala di dialog cetak dengan printer yang digunakan.
+
+Pencetakan dari HP mengikuti dukungan browser, sistem operasi, dan printer. Di iPhone/iPad, gunakan printer yang mendukung AirPrint. Di Android, pilih printer yang tersedia melalui layanan cetak perangkat. Sebagian printer thermal Bluetooth memerlukan aplikasi resmi produsennya dan tidak muncul di dialog cetak browser. [Panduan AirPrint Apple](https://support.apple.com/en-gb/109349) · [Panduan cetak Chrome Android](https://support.google.com/chrome/answer/1069693)
+
 ## Teknologi
 
-- Frontend: React 19, TypeScript, Vite 8, Tailwind CSS 4, dan lucide-react.
+- Frontend: React 19, TypeScript, Vite 8, Tailwind CSS 4, dan Remix Icon melalui CDN.
 - Backend: Laravel 12, PHP 8.2+, Laravel Sanctum, dan MySQL/MariaDB.
 - Komunikasi frontend dan backend menggunakan REST API JSON.
 
@@ -99,7 +106,10 @@ src/                  Aplikasi React
   App.tsx             Halaman, komponen, dan alur utama aplikasi
   index.css           Gaya global dan tema
   lib/api.ts          Klien REST API dan token sesi
+  lib/icons.tsx       Komponen ikon Remix Icon
 backend/              API Laravel, autentikasi, dan akses database
 public/               Aset statis frontend
+vite.config.ts        Konfigurasi server dan build frontend
+.aywise/make/         Metadata situs dan skrip proyek
 ```
 
