@@ -1,3 +1,4 @@
+// Titik masuk frontend: pasang React ke elemen root dan muat aplikasi utama.
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'

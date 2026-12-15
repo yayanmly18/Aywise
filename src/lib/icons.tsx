@@ -1,10 +1,12 @@
 import type { ComponentType, HTMLAttributes } from "react";
 
+// Properti umum ikon agar ukuran, warna, dan atribut aksesibilitas konsisten.
 type IconProps = Omit<HTMLAttributes<HTMLElement>, "color"> & {
   size?: number | string;
   color?: string;
 };
 
+// Membuat komponen ikon Remix; ikon aktif memakai varian filled.
 function icon(lineName: string, fillName = lineName.replace(/-line$/, "-fill")): ComponentType<IconProps> {
   return function RemixIcon({ size = 20, color, className = "", style, ...props }) {
     const active = className.split(/\s+/).includes("nav-icon-active");

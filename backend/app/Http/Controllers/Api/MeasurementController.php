@@ -7,6 +7,7 @@ use App\Models\Measurement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+// Mengelola catatan ukuran badan yang terhubung ke pelanggan.
 class MeasurementController extends Controller
 {
     private array $sizeRules = [
@@ -18,6 +19,7 @@ class MeasurementController extends Controller
         'notes' => ['nullable', 'string'],
     ];
 
+    // Mengambil daftar data untuk ditampilkan di frontend.
     public function index(Request $request): JsonResponse
     {
         $query = Measurement::with('customer:id,name,customer_code')->latest('measurement_date')->latest('id');
@@ -28,13 +30,17 @@ class MeasurementController extends Controller
         return response()->json($query->paginate(min($request->integer('per_page', 10), 100)));
     }
 
+    // Memvalidasi lalu menyimpan data baru.
     public function store(Request $request): JsonResponse { return response()->json(['data' => Measurement::create($request->validate($this->sizeRules))->load('customer')], 201); }
+    // Mengambil satu data beserta relasi yang diperlukan.
     public function show(Measurement $measurement): JsonResponse { return response()->json(['data' => $measurement->load('customer')]); }
+    // Memvalidasi lalu memperbarui data yang dipilih.
     public function update(Request $request, Measurement $measurement): JsonResponse
     {
         $rules = collect($this->sizeRules)->map(fn ($rule) => array_merge(['sometimes'], $rule))->all();
         $measurement->update($request->validate($rules));
         return response()->json(['data' => $measurement->fresh()->load('customer')]);
     }
+    // Menghapus data yang dipilih.
     public function destroy(Measurement $measurement): JsonResponse { $measurement->delete(); return response()->json(['message' => 'Ukuran berhasil dihapus.']); }
 }

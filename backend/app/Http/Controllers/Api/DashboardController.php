@@ -12,8 +12,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+// Menyusun angka ringkasan dan tren untuk halaman dashboard.
 class DashboardController extends Controller
 {
+    // Menjalankan permintaan utama controller ini.
     public function __invoke(Request $request): JsonResponse
     {
         $filters = $request->validate([
@@ -74,6 +76,7 @@ class DashboardController extends Controller
         ]]);
     }
 
+    // Menghitung persentase perubahan dibanding periode sebelumnya.
     private function percentChange(float|int $current, float|int $previous): ?float
     {
         if ($previous == 0) return $current == 0 ? 0 : null;

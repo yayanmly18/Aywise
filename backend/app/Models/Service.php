@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+// Model katalog layanan jahit beserta harga dan status aktifnya.
 class Service extends Model
 {
     protected $fillable = ['service_name', 'description', 'default_price', 'is_active'];

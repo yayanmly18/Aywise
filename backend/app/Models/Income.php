@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+// Model transaksi pemasukan yang dapat terhubung ke pesanan.
 class Income extends Model
 {
     protected $fillable = ['user_id', 'order_id', 'income_date', 'description', 'amount'];

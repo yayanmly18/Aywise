@@ -10,8 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
+// Membuat dan mengelola pesanan, rincian layanan, serta kode pesanan.
 class OrderController extends Controller
 {
+    // Mengambil daftar data untuk ditampilkan di frontend.
     public function index(Request $request): JsonResponse
     {
         $query = Order::with(['customer:id,name,customer_code', 'payment:id,order_id,amount,payment_status,payment_date,payment_method'])
@@ -39,6 +41,7 @@ class OrderController extends Controller
         ]);
     }
 
+    // Memvalidasi lalu menyimpan data baru.
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -80,6 +83,7 @@ class OrderController extends Controller
         return response()->json(['data' => $order->load(['customer', 'details.service', 'payment'])], 201);
     }
 
+    // Membuat kode pesanan berikutnya berdasarkan tanggal.
     private function nextOrderCode(string $date): string
     {
         $prefix = 'ORD-'.date('ym', strtotime($date)).'-';
@@ -87,8 +91,10 @@ class OrderController extends Controller
         return $prefix.str_pad((string) $next, 3, '0', STR_PAD_LEFT);
     }
 
+    // Mengambil satu data beserta relasi yang diperlukan.
     public function show(Order $order): JsonResponse { return response()->json(['data' => $order->load(['customer', 'details.service', 'details.measurement', 'payment'])]); }
 
+    // Memvalidasi lalu memperbarui data yang dipilih.
     public function update(Request $request, Order $order): JsonResponse
     {
         $data = $request->validate([
@@ -106,6 +112,7 @@ class OrderController extends Controller
         return response()->json(['data' => $order->fresh()->load(['customer', 'payment'])]);
     }
 
+    // Menghapus data yang dipilih.
     public function destroy(Order $order): JsonResponse
     {
         if ($order->payment()->where('payment_status', 'Lunas')->exists() || $order->income()->exists()) return response()->json(['message' => 'Pesanan sudah memiliki transaksi lunas atau pemasukan, sehingga tidak dapat dihapus.'], 409);

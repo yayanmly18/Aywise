@@ -13,9 +13,12 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ServiceController;
 use Illuminate\Support\Facades\Route;
 
+// Semua endpoint API diberi versi v1 agar perubahan berikutnya bisa tetap kompatibel.
 Route::prefix('v1')->group(function () {
+    // Login dibatasi agar percobaan kata sandi tidak bisa dilakukan terlalu cepat.
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
+    // Endpoint selain login hanya dapat dipakai dengan token Sanctum yang valid.
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
@@ -23,6 +26,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/analysis', AnalysisController::class);
         Route::get('/form-options', FormOptionsController::class);
 
+        // Resource CRUD untuk data pelanggan, ukuran, layanan, pesanan, dan keuangan.
         Route::apiResource('customers', CustomerController::class);
         Route::apiResource('measurements', MeasurementController::class);
         Route::apiResource('services', ServiceController::class);

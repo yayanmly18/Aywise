@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+// Seeder utama untuk menambahkan data awal ke database saat dibutuhkan.
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;

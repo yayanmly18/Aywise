@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 /**
  * @extends Factory<User>
  */
+// Membuat data pengguna contoh untuk kebutuhan pengembangan dan pengujian.
 class UserFactory extends Factory
 {
     /**

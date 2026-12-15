@@ -8,8 +8,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
+// Mengelola data pelanggan beserta relasi ukuran dan pesanan mereka.
 class CustomerController extends Controller
 {
+    // Mengambil daftar data untuk ditampilkan di frontend.
     public function index(Request $request): JsonResponse
     {
         $query = Customer::query()->withCount('orders')
@@ -24,6 +26,7 @@ class CustomerController extends Controller
         return response()->json($query->paginate(min($request->integer('per_page', 10), 100)));
     }
 
+    // Memvalidasi lalu menyimpan data baru.
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -38,11 +41,13 @@ class CustomerController extends Controller
         return response()->json(['data' => $customer], 201);
     }
 
+    // Mengambil satu data beserta relasi yang diperlukan.
     public function show(Customer $customer): JsonResponse
     {
         return response()->json(['data' => $customer->load(['measurements', 'orders'])]);
     }
 
+    // Memvalidasi lalu memperbarui data yang dipilih.
     public function update(Request $request, Customer $customer): JsonResponse
     {
         $data = $request->validate([
@@ -56,6 +61,7 @@ class CustomerController extends Controller
         return response()->json(['data' => $customer->fresh()]);
     }
 
+    // Menghapus data yang dipilih.
     public function destroy(Customer $customer): JsonResponse
     {
         if ($customer->orders()->exists() || $customer->measurements()->exists()) {

@@ -11,8 +11,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
+// Mengelola pembayaran pesanan dan menyelaraskan catatan pemasukan.
 class PaymentController extends Controller
 {
+    // Mengambil daftar data untuk ditampilkan di frontend.
     public function index(Request $request): JsonResponse
     {
         $query = Payment::with('order.customer')->latest('id')
@@ -26,19 +28,23 @@ class PaymentController extends Controller
             });
         return response()->json($query->paginate(min($request->integer('per_page', 10), 100)));
     }
+    // Memvalidasi lalu menyimpan data baru.
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate(['order_id' => ['required', 'exists:orders,id', 'unique:payments,order_id'], 'amount' => ['required', 'numeric', 'min:0'], 'payment_status' => ['required', Rule::in(['Belum Bayar', 'Lunas'])], 'payment_date' => ['nullable', 'date'], 'payment_method' => ['nullable', 'string', 'max:50'], 'notes' => ['nullable', 'string']]);
         $payment = DB::transaction(fn () => $this->savePayment($data, $request));
         return response()->json(['data' => $payment->load('order.customer')], 201);
     }
+    // Mengambil satu data beserta relasi yang diperlukan.
     public function show(Payment $payment): JsonResponse { return response()->json(['data' => $payment->load('order.customer')]); }
+    // Memvalidasi lalu memperbarui data yang dipilih.
     public function update(Request $request, Payment $payment): JsonResponse
     {
         $data = $request->validate(['amount' => ['sometimes', 'required', 'numeric', 'min:0'], 'payment_status' => ['sometimes', 'required', Rule::in(['Belum Bayar', 'Lunas'])], 'payment_date' => ['sometimes', 'nullable', 'date'], 'payment_method' => ['sometimes', 'nullable', 'string', 'max:50'], 'notes' => ['sometimes', 'nullable', 'string']]);
         DB::transaction(fn () => $this->savePayment($data, $request, $payment));
         return response()->json(['data' => $payment->fresh()->load('order.customer')]);
     }
+    // Menghapus data yang dipilih.
     public function destroy(Request $request, Payment $payment): JsonResponse
     {
         DB::transaction(function () use ($request, $payment) {
@@ -47,6 +53,7 @@ class PaymentController extends Controller
         });
         return response()->json(['message' => 'Pembayaran berhasil dihapus.']);
     }
+    // Menyimpan pembayaran dan memperbarui catatan keuangan terkait.
     private function savePayment(array $data, Request $request, ?Payment $payment = null): Payment
     {
         $payment ??= new Payment(['order_id' => $data['order_id']]);

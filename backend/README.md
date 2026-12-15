@@ -7,7 +7,7 @@ Laravel 12 API for the existing MariaDB schema in `aywise_db.sql`. The SQL dump 
 1. Create the `aywise_db` database in MariaDB/MySQL and import the provided `aywise_db.sql` schema using phpMyAdmin or the MySQL client. This project does not import or reset the database automatically.
 2. Copy `.env.example` to `.env` if needed, then set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, and `FRONTEND_URL` for your machine.
 3. Run `php artisan key:generate`.
-4. Run `php artisan migrate`. The existing `users` table is detected and left intact; Laravel adds its support tables and Sanctum's `personal_access_tokens` table.
+4. Run `php artisan migrate`.A The existing `users` table is detected and left intact; Laravel adds its support tables and Sanctum's `personal_access_tokens` table.
 5. Create your owner account with `php artisan aywise:create-owner`. The command asks for a name, email, and password; no credentials are stored in the repository.
 6. Start the API with `php artisan serve --host=127.0.0.1 --port=8000`.
 

@@ -8,8 +8,10 @@ use App\Models\Order;
 use App\Models\Service;
 use Illuminate\Http\JsonResponse;
 
+// Menyediakan pilihan referensi yang dibutuhkan formulir frontend.
 class FormOptionsController extends Controller
 {
+    // Menjalankan permintaan utama controller ini.
     public function __invoke(): JsonResponse
     {
         return response()->json([

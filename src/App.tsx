@@ -43,7 +43,9 @@ import {
   X,
 } from "./lib/icons";
 
+// Jenis ikon yang dipakai bersama oleh tombol, kartu, dan menu.
 type IconType = typeof Activity;
+// Daftar halaman yang bisa dibuka melalui navigasi aplikasi.
 type PageKey =
   | "dashboard"
   | "pelanggan"
@@ -56,8 +58,10 @@ type PageKey =
   | "laporan"
   | "analisis";
 
+// Bentuk umum baris tabel; _raw menyimpan data asli dari API untuk detail/form.
 type Row = Record<string, any>;
 
+// Konfigurasi label dan ikon menu sidebar agar navigasi konsisten.
 const navItems: { key: PageKey; label: string; icon: IconType }[] = [
   { key: "dashboard", label: "Dashboard", icon: BarChart3 },
   { key: "pelanggan", label: "Data Pelanggan", icon: Users },
@@ -71,6 +75,7 @@ const navItems: { key: PageKey; label: string; icon: IconType }[] = [
   { key: "analisis", label: "Analisis & Rekomendasi", icon: BarChart3 },
 ];
 
+// Metadata untuk halaman data yang memakai tampilan tabel generik.
 const configs: Partial<Record<PageKey, { title: string; desc: string; button: string; columns: [string, string][]; rows: Row[] }>> = {
   pelanggan: { title: "Data Pelanggan", desc: "Kelola informasi dan riwayat pelanggan AYA Tailor.", button: "Tambah Pelanggan", columns: [["kode", "Kode Pelanggan"], ["nama", "Nama"], ["hp", "Nomor HP"], ["alamat", "Alamat"], ["tanggal", "Tanggal Dibuat"]], rows: [] },
   ukuran: { title: "Data Ukuran Pakaian", desc: "Simpan ukuran pakaian setiap pelanggan secara terstruktur.", button: "Tambah Ukuran", columns: [["nama", "Nama Pelanggan"], ["tanggal", "Tanggal Pengukuran"], ["dada", "Lingkar Dada"], ["pinggang", "Lingkar Pinggang"], ["pinggul", "Lingkar Pinggul"], ["bahu", "Bahu"], ["lengan", "Panjang Lengan"], ["panjang", "Panjang Pakaian"]], rows: [] },
@@ -80,7 +85,9 @@ const configs: Partial<Record<PageKey, { title: string; desc: string; button: st
   pengeluaran: { title: "Pengeluaran", desc: "Kelola biaya operasional dan pengeluaran usaha.", button: "Tambah Pengeluaran", columns: [["tanggal", "Tanggal"], ["deskripsi", "Deskripsi"], ["catatan", "Catatan"], ["nominal", "Nominal"]], rows: [] },
 };
 
+// Menghubungkan nama halaman di UI dengan endpoint resource backend.
 const apiResources: Partial<Record<PageKey, string>> = { pelanggan: "customers", ukuran: "measurements", layanan: "services", pembayaran: "payments", pemasukan: "incomes", pengeluaran: "expenses" };
+// Menyesuaikan jumlah baris tabel berdasarkan lebar layar.
 function useResponsivePageSize(desktopSize: number, mobileSize = 4) {
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 620px)").matches);
   useEffect(() => {
@@ -92,8 +99,10 @@ function useResponsivePageSize(desktopSize: number, mobileSize = 4) {
   }, []);
   return isMobile ? mobileSize : desktopSize;
 }
+// Helper format nilai uang dan tanggal memakai format Indonesia.
 const currency = (value: number | string | null | undefined) => `Rp${Number(value || 0).toLocaleString("id-ID")}`;
 const displayDate = (value?: string | null) => value ? new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "—";
+// Mengubah nama field API menjadi nama/format kolom yang dipahami halaman tabel.
 function normalizeApiRow(page: PageKey, item: any): Row {
   const base = { _id: item.id, _raw: item };
   if (page === "pelanggan") return { ...base, kode: item.customer_code, nama: item.name, hp: item.phone || "—", alamat: item.address || "—", tanggal: displayDate(item.created_at) };
@@ -103,9 +112,11 @@ function normalizeApiRow(page: PageKey, item: any): Row {
   if (page === "pemasukan") return { ...base, tanggal: displayDate(item.income_date), sumber: item.order?.order_code || "Manual", deskripsi: item.description, nominal: currency(item.amount) };
   return { ...base, tanggal: displayDate(item.expense_date), deskripsi: item.description, catatan: item.notes || "—", nominal: currency(item.amount) };
 }
+// Merangkum ukuran pelanggan agar mudah dibaca di panel detail.
 function measurementSummary(item: any) {
   return [["Dada", item.chest_cm], ["Pinggang", item.waist_cm], ["Pinggul", item.hip_cm], ["Bahu", item.shoulder_cm], ["Lengan", item.sleeve_cm], ["Panjang", item.garment_length_cm]].filter(([, value]) => value !== null && value !== undefined && value !== "").map(([label, value]) => `${label} ${value} cm`).join(" · ") || "Ukuran belum diisi";
 }
+// Menampilkan field dan relasi dari data asli yang dipilih di tabel.
 function EntityDetails({ page, row }: { page: PageKey; row?: Row }) {
   const raw = row?._raw || {};
   const primitiveFields = Object.entries(raw).filter(([key, value]) => !["id", "created_at", "updated_at", "measurements", "orders", "customer", "details", "payment"].includes(key) && (value === null || ["string", "number", "boolean"].includes(typeof value)));
@@ -118,9 +129,11 @@ function EntityDetails({ page, row }: { page: PageKey; row?: Row }) {
   </div>;
 }
 
+// Logo sederhana yang dipakai ulang di area identitas aplikasi.
 function BrandSymbol({ size = 22 }: { size?: number }) {
   return <img className="brand-symbol" src="/logo/Logo%20AYWISE.png" width={size} height={size} alt="" aria-hidden="true" />;
 }
+// Label status berwarna untuk membedakan kondisi data.
 function Badge({ children }: { children: string }) {
   const tone = children.includes("Lunas") || children.includes("Selesai") || children === "Aktif" || children.includes("Sudah")
     ? "green"
@@ -132,10 +145,12 @@ function Badge({ children }: { children: string }) {
   return <span className={`badge badge-${tone}`}><span />{children}</span>;
 }
 
+// Tombol bersama agar gaya aksi utama dan sekunder seragam.
 function Button({ children, icon: Icon, secondary = false, onClick, disabled = false }: { children: React.ReactNode; icon?: IconType; secondary?: boolean; onClick?: () => void; disabled?: boolean }) {
   return <button type="button" className={secondary ? "btn btn-secondary" : "btn btn-primary"} onClick={onClick} disabled={disabled}>{Icon && <Icon size={16} />}{children}</button>;
 }
 
+// Kartu ringkasan angka pada dashboard dan laporan.
 function StatCard({ label, value, icon: Icon, change, changeCaption = "dari bulan lalu", tone = "navy" }: { label: string; value: string; icon: IconType; change?: string; changeCaption?: string; tone?: string }) {
   return (
     <div className="glass-card stat-card">
@@ -145,8 +160,10 @@ function StatCard({ label, value, icon: Icon, change, changeCaption = "dari bula
   );
 }
 
+// Satu titik data untuk grafik harian.
 type TrendPoint = { date: string; day: number; income: number; expense: number; orders?: number };
 const idr = (value: number | string | null | undefined) => currency(Number(value || 0));
+// Rentang tanggal bulan ini untuk permintaan ringkasan dashboard.
 const currentMonthRange = () => { const now = new Date(); const format = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; return { from: format(new Date(now.getFullYear(), now.getMonth(), 1)), to: format(new Date(now.getFullYear(), now.getMonth() + 1, 0)) }; };
 const tablePeriodRange = (period: string) => {
   const now = new Date();
@@ -158,6 +175,7 @@ const tablePeriodRange = (period: string) => {
 };
 const dateLabel = (value: string) => new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
 const periodLabel = (from: string, to: string) => `${dateLabel(from)} – ${new Date(`${to}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}`;
+// Grafik SVG tren pemasukan/pengeluaran atau jumlah pesanan.
 function LineChart({ data = [], dual = false, metric = "income" }: { data?: TrendPoint[]; dual?: boolean; metric?: "income" | "orders" }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const gradientId = `chart-area-${useId().replace(/:/g, "")}`;
@@ -226,14 +244,17 @@ function LineChart({ data = [], dual = false, metric = "income" }: { data?: Tren
   );
 }
 
+// Ringkasan angka yang menyertai grafik.
 function ChartSummary({ value, caption, change, secondary }: { value: string; caption: string; change?: string; secondary?: { label: string; value: string } }) {
   return <div className="chart-summary"><div className="chart-summary-main"><strong>{value}</strong><span>{caption}</span></div><div className="chart-summary-side">{change && <span className={`chart-change${change.startsWith("-") ? " is-down" : ""}`}>{change.startsWith("-") ? <ArrowDownRight size={14} /> : <ArrowUpRight size={14} />}{change}</span>}{secondary && <span className="chart-secondary"><i />{secondary.label} <b>{secondary.value}</b></span>}</div></div>;
 }
 
+// Judul panel dengan keterangan dan aksi opsional.
 function PanelTitle({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
   return <div className="panel-title"><div><h3>{title}</h3>{subtitle && <p>{subtitle}</p>}</div>{action}</div>;
 }
 
+// Pemilih periode yang mengirim rentang tanggal ke dashboard.
 function PeriodPicker({ onChange, darkMode }: { onChange: (range: { from: string; to: string }) => void; darkMode: boolean }) {
   const [open, setOpen] = useState(false);
   const [mobilePopoverPosition, setMobilePopoverPosition] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
@@ -299,13 +320,18 @@ function PeriodPicker({ onChange, darkMode }: { onChange: (range: { from: string
   </div>;
 }
 
+// Halaman utama berisi KPI, grafik, dan ringkasan aktivitas usaha.
 function Dashboard({ goTo, darkMode }: { goTo: (page: PageKey) => void; darkMode: boolean }) {
   const [range, setRange] = useState(currentMonthRange);
   const [data, setData] = useState<any>(null);
+  const [analysis, setAnalysis] = useState<any>(null);
+  const [analysisLoading, setAnalysisLoading] = useState(true);
+  const [analysisError, setAnalysisError] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [clockNow, setClockNow] = useState(() => new Date());
   useEffect(() => { let active = true; setLoading(true); setLoadError(false); apiRequest<any>(`/dashboard?from=${range.from}&to=${range.to}`).then((response) => { if (active) setData(response.data); }).catch(() => { if (active) { setData(null); setLoadError(true); } }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [range.from, range.to]);
+  useEffect(() => { let active = true; setAnalysisLoading(true); setAnalysisError(false); apiRequest<any>(`/analysis?month=${range.from.slice(0, 7)}`).then((response) => { if (active) setAnalysis(response.data); }).catch(() => { if (active) { setAnalysis(null); setAnalysisError(true); } }).finally(() => { if (active) setAnalysisLoading(false); }); return () => { active = false; }; }, [range.from]);
   useEffect(() => { const timer = window.setInterval(() => setClockNow(new Date()), 60_000); return () => window.clearInterval(timer); }, []);
   const stats = data?.stats;
   const trends: TrendPoint[] = data?.trends || [];
@@ -320,7 +346,7 @@ function Dashboard({ goTo, darkMode }: { goTo: (page: PageKey) => void; darkMode
   const hour = clockNow.getHours();
   const greeting = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";
   return (
-    <>
+    <div className="dashboard-page">
       <div className="welcome-row">
         <div><p className="eyebrow">{todayLabel}</p><h1>{greeting}, Ibu Aya</h1><p>Ringkasan aktivitas {periodLabel(range.from, range.to)}.</p></div>
         <PeriodPicker darkMode={darkMode} onChange={setRange} />
@@ -331,6 +357,19 @@ function Dashboard({ goTo, darkMode }: { goTo: (page: PageKey) => void; darkMode
         <StatCard label="Total Pendapatan" value={loading ? "Memuat…" : stats ? idr(stats.revenue) : "—"} icon={TrendingUp} change={displayPercent(stats?.revenue_change_percent)} changeCaption="dari periode sebelumnya" tone="blue" />
         <StatCard label="Total Pengeluaran" value={loading ? "Memuat…" : stats ? idr(stats.expenses) : "—"} icon={Wallet} tone="amber" />
       </div>
+      <section className={`glass-card dashboard-recommendation ${analysis?.category === "Tinggi" ? "high" : analysis?.category === "Rendah" ? "low" : "medium"}`} aria-labelledby="dashboard-recommendation-title">
+        <div className="dashboard-recommendation-icon"><Sparkles size={19} /></div>
+        <div className="dashboard-recommendation-content">
+          <p className="eyebrow">ANALISIS &amp; REKOMENDASI · {periodLabel(range.from, range.to)}</p>
+          <h2 id="dashboard-recommendation-title">{analysisLoading ? "Memuat rekomendasi…" : analysis ? `Prioritas rekomendasi: ${analysis.category}` : analysisError ? "Rekomendasi belum tersedia" : "Belum ada rekomendasi"}</h2>
+          <p>{analysisLoading ? "Hasil analisis sedang dihitung dari data usaha." : analysis ? analysis.recommendation : analysisError ? "Coba buka analisis kembali setelah koneksi pulih." : "Hasil analisis akan tampil di sini."}</p>
+        </div>
+        <div className="dashboard-recommendation-result">
+          <span>Skor</span>
+          <strong>{analysisLoading ? "—" : analysis ? Number(analysis.score).toLocaleString("id-ID") : "—"}<small>/100</small></strong>
+        </div>
+        <button className="dashboard-recommendation-link" type="button" onClick={() => goTo("analisis")}>Lihat analisis <ChevronRight size={16} /></button>
+      </section>
       <div className="dashboard-grid">
         <div className="glass-card chart-panel">
           <PanelTitle title="Tren Pendapatan" subtitle="Pemasukan dan pengeluaran pada periode terpilih" action={<div className="legend"><span className="income" />Pemasukan <span className="expense" />Pengeluaran</div>} />
@@ -359,14 +398,16 @@ function Dashboard({ goTo, darkMode }: { goTo: (page: PageKey) => void; darkMode
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
+// Menu aksi untuk melihat, mengubah, atau menghapus satu baris data.
 function ActionMenu({ onDetail, onEdit, onDelete }: { onDetail: () => void; onEdit: () => void; onDelete: () => void }) {
   return <div className="actions"><button type="button" aria-label="Lihat detail" title="Detail" onClick={onDetail}><Eye size={16} /></button><button type="button" aria-label="Edit data" title="Edit" onClick={onEdit}><Pencil size={16} /></button><button type="button" className="danger" aria-label="Hapus data" title="Hapus" onClick={onDelete}><Trash2 size={16} /></button></div>;
 }
 
+// Dialog bersama untuk formulir tambah/edit dan tampilan detail.
 function Modal({ title, detail, wide = false, onClose, onSave, submitLabel = "Simpan Perubahan", pendingLabel = "Menyimpan...", children }: { title: string; detail?: boolean; wide?: boolean; onClose: () => void; onSave?: (data: FormData) => void | Promise<void>; submitLabel?: string; pendingLabel?: string; children: React.ReactNode }) {
   const modalRoot = document.querySelector(".app-shell") || document.body;
   const [submitting, setSubmitting] = useState(false);
@@ -387,12 +428,14 @@ function Modal({ title, detail, wide = false, onClose, onSave, submitLabel = "Si
   </div></div>, modalRoot);
 }
 
+// Input nominal yang menampilkan nilai dalam format Rupiah.
 function RupiahInput({ value, required = false }: { value?: number | string | null; required?: boolean }) {
   const initial = value === null || value === undefined || value === "" ? "" : String(Math.round(Number(value)));
   const [amount, setAmount] = useState(initial);
   return <label className="currency-input-label"><span>Nominal (Rp)</span><div className="currency-input"><b aria-hidden="true">Rp</b><input type="text" inputMode="numeric" autoComplete="off" aria-label="Nominal dalam rupiah" placeholder="0" value={amount ? Number(amount).toLocaleString("id-ID") : ""} onChange={(event) => { const digits = event.target.value.replace(/\D/g, ""); setAmount(digits ? String(Number(digits)) : ""); }} required={required} /></div><input type="hidden" name="amount" value={amount} /><small>Nominal akan disimpan dalam rupiah.</small></label>;
 }
 
+// Menyusun field formulir sesuai jenis data yang sedang diedit.
 function FormFields({ page, initial, customers: customerOptions = [], orders: orderOptions = [] }: { page: PageKey; initial?: any; customers?: any[]; orders?: any[] }) {
   const text = (label: string, name: string, value = "", type = "text", required = false) => <label key={name}><span>{label}</span><input name={name} type={type} defaultValue={value ?? ""} required={required} /></label>;
   const area = (label: string, name: string, value = "") => <label className="span-2" key={name}><span>{label}</span><textarea name={name} defaultValue={value ?? ""} /></label>;
@@ -414,6 +457,7 @@ function FormFields({ page, initial, customers: customerOptions = [], orders: or
   return <div className="form-grid">{fields[page] || []}</div>;
 }
 
+// Properti dropdown buatan yang mendukung opsi nonaktif dan ikon responsif.
 type CustomDropdownProps = {
   label: string;
   name?: string;
@@ -427,6 +471,7 @@ type CustomDropdownProps = {
   mobileIcon?: IconType;
 };
 
+// Dropdown kustom untuk pilihan formulir dan filter.
 function CustomDropdown({ label, name, options, optionValues, value, defaultValue, onChange, disabledOptions = [], className = "", mobileIcon: MobileIcon }: CustomDropdownProps) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(value ?? defaultValue ?? options[0] ?? "");
@@ -445,6 +490,7 @@ function CustomDropdown({ label, name, options, optionValues, value, defaultValu
     {open && <div className="custom-dropdown-menu" role="listbox" aria-label={label}>{options.map((option) => <button type="button" role="option" aria-selected={selected === option} disabled={disabledOptions.includes(option)} className={selected === option ? "selected" : ""} key={option} onClick={() => choose(option)}>{option}{selected === option && <Check size={15} />}</button>)}</div>}
   </div>;
 }
+// Kontrol bulan untuk menyaring data laporan dan analisis.
 function MonthPicker({ value, onChange, label, id }: { value: string; onChange: (value: string) => void; label: string; id?: string }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -469,6 +515,7 @@ function MonthPicker({ value, onChange, label, id }: { value: string; onChange: 
     </div>}
   </div>;
 }
+// Navigasi langsung ke nomor halaman tabel.
 function PageJump({ page, pageCount, onPageChange }: { page: number; pageCount: number; onPageChange: (page: number) => void }) {
   const [draft, setDraft] = useState(String(page));
   const commit = () => {
@@ -480,6 +527,7 @@ function PageJump({ page, pageCount, onPageChange }: { page: number; pageCount: 
   };
   return <label className="page-jump">Ke halaman<input aria-label="Nomor halaman" type="number" min={1} max={pageCount} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} /><span>dari {pageCount}</span></label>;
 }
+// Halaman CRUD generik: mengambil data, mencari, memfilter, dan mengelola tabel.
 function DataPage({ page, notify }: { page: PageKey; notify: (s: string) => void }) {
   const config = configs[page]!;
   const resource = apiResources[page]!;
@@ -566,9 +614,11 @@ function DataPage({ page, notify }: { page: PageKey; notify: (s: string) => void
   </>;
 }
 
+// Menyamakan struktur pesanan dari API dengan format yang dipakai tabel.
 function normalizeOrder(item: any): Row {
   return { _id: item.id, _raw: item, kode: item.order_code, nama: item.customer?.name || "—", pesan: displayDate(item.order_date), selesai: displayDate(item.due_date), total: currency(item.total_amount), kerja: item.work_status, ambil: item.pickup_status, bayar: item.payment?.payment_status || "Belum Bayar" };
 }
+// Form khusus pesanan, termasuk pelanggan dan rincian layanan jahit.
 function OrderFormFields({ customers, services }: { customers: any[]; services: any[] }) {
   const today = new Date().toISOString().slice(0, 10);
   const [customerId, setCustomerId] = useState("");
@@ -629,6 +679,7 @@ function OrderFormFields({ customers, services }: { customers: any[]; services: 
     <div className="order-total span-2"><span>Total biaya · {items.length} item</span><strong>{currency(totalAmount)}</strong></div>
   </div>;
 }
+// Halaman daftar pesanan dengan alur status kerja, pembayaran, dan pengambilan.
 function OrdersPage({ notify }: { notify: (s: string) => void }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -718,6 +769,7 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
   </>;
 }
 
+// Pratinjau label cetak untuk identitas dan ringkasan pesanan.
 function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
   const modalRoot = document.querySelector(".app-shell") || document.body;
   const details = order._raw?.details || [];
@@ -763,6 +815,7 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
   );
 }
 
+// Halaman laporan periodik beserta ringkasan keuangan.
 function ReportsPage() {
   const [selectedMonth, setSelectedMonth] = useState(() => currentMonthRange().from.slice(0, 7));
   const [month, setMonth] = useState(selectedMonth);
@@ -805,6 +858,7 @@ function ReportsPage() {
     <div className="glass-card table-panel"><PanelTitle title="Ringkasan Transaksi" subtitle={`Transaksi pada ${monthText}`} /><div className="table-scroll" role="region" aria-label="Ringkasan transaksi" tabIndex={0}><table><thead><tr><th>Tanggal</th><th>Referensi</th><th>Keterangan</th><th>Jenis</th><th>Nominal</th></tr></thead><tbody>{pageTransactions.map((row: any, index: number) => <tr key={`${row.type}-${row.reference}-${(effectiveTransactionPage - 1) * transactionPageSize + index}`}><td data-label="Tanggal">{displayDate(row.date)}</td><td data-label="Referensi" className="code">{row.reference}</td><td data-label="Keterangan">{row.description || "—"}</td><td data-label="Jenis"><Badge>{row.type}</Badge></td><td data-label="Nominal"><b>{idr(row.amount)}</b></td></tr>)}</tbody></table>{!loading && !transactions.length && <div className="empty-state"><b>{data ? "Belum ada transaksi pada periode ini" : "Data transaksi gagal dimuat"}</b><p>Transaksi yang tersimpan akan tampil di sini.</p></div>}</div>{transactions.length > transactionPageSize && <div className="pagination report-pagination"><span>Menampilkan {(effectiveTransactionPage - 1) * transactionPageSize + 1}–{Math.min(effectiveTransactionPage * transactionPageSize, transactions.length)} dari {transactions.length} transaksi</span><div className="pagination-controls"><button aria-label="Halaman transaksi sebelumnya" disabled={effectiveTransactionPage <= 1} onClick={() => setTransactionPage(effectiveTransactionPage - 1)}><ChevronLeft size={15} /></button><PageJump key={effectiveTransactionPage} page={effectiveTransactionPage} pageCount={transactionPageCount} onPageChange={setTransactionPage} /><button aria-label="Halaman transaksi berikutnya" disabled={effectiveTransactionPage >= transactionPageCount} onClick={() => setTransactionPage(effectiveTransactionPage + 1)}><ChevronRight size={15} /></button></div></div>}</div>
   </div>;
 }
+// Halaman hasil analisis fuzzy untuk estimasi kondisi usaha.
 function AnalysisPage() {
   const [month, setMonth] = useState(() => currentMonthRange().from.slice(0, 7));
   const [selectedMonth, setSelectedMonth] = useState(() => currentMonthRange().from.slice(0, 7));
@@ -825,10 +879,11 @@ function AnalysisPage() {
         <div className="glass-card fuzzy-summary"><PanelTitle title="Hasil Fuzzifikasi" subtitle={`Derajat keanggotaan dari data ${monthText}`} /><div className="fuzzy-bars">{[["Jumlah Pesanan", memberships.orders], ["Pendapatan", memberships.revenue]].flatMap(([label, values]: any) => [["Rendah", "low"], ["Sedang", "medium"], ["Tinggi", "high"]].map(([title, key]) => { const value = Number(values[key] || 0); return <div key={`${label}-${key}`}><span>{label} • <b>{title}</b></span><div><i className={`membership-${key}`} style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }} /></div><strong>{value.toFixed(2).replace(".", ",")}</strong></div>; }))}</div></div>
         <div className="glass-card fuzzy-summary"><PanelTitle title="Hasil Inferensi" subtitle="Nilai keluaran berdasarkan data periode" /><div className="fuzzy-bars">{[["Rendah", "low"], ["Sedang", "medium"], ["Tinggi", "high"]].map(([label, key]) => { const value = Number(output[key] || 0); return <div key={key}><span>Rekomendasi • <b>{label}</b></span><div><i className={`membership-${key}`} style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }} /></div><strong>{value.toFixed(2).replace(".", ",")}</strong></div>; })}</div></div>
       </div>
-      <div className="analysis-grid lower-analysis"><div className={`recommendation-card analyzed ${categoryTone}`} style={{ "--score-progress": `${Math.max(0, Math.min(100, Number(data.score || 0)))}%` } as React.CSSProperties}><div className="score-ring is-ready"><div><strong>{Number(data.score || 0).toLocaleString("id-ID")}</strong><span>/ 100</span></div></div><p>HASIL ANALISIS · {monthText.toUpperCase()}</p><h2>Tingkat Rekomendasi {data.category}</h2><p className="rec-text">{data.recommendation}</p><div className="rec-note"><Activity size={17} /><span>Parameter input mengikuti minimum, rata-rata, dan maksimum data historis bulanan sampai periode terpilih. Gunakan rekomendasi sebagai bahan pertimbangan.</span></div></div></div>
+      <div className="analysis-grid lower-analysis"><div className={`recommendation-card analyzed ${categoryTone}`} style={{ "--score-progress": `${Math.max(0, Math.min(100, Number(data.score || 0)))}%` } as React.CSSProperties}><div className="score-ring is-ready"><div><strong>{Number(data.score || 0).toLocaleString("id-ID")}</strong><span>/ 100</span></div></div><p>HASIL ANALISIS · {monthText.toUpperCase()}</p><h2>Prioritas rekomendasi: {data.category}</h2><p className="rec-text">{data.recommendation}</p><div className="rec-note"><Activity size={17} /><span>Parameter input mengikuti minimum, rata-rata, dan maksimum data historis bulanan sampai periode terpilih. Gunakan rekomendasi sebagai bahan pertimbangan.</span></div></div></div>
     </>}
   </>;
 }
+// Form masuk yang meneruskan kredensial ke proses autentikasi aplikasi.
 function Login({ onLogin }: { onLogin: (email: string, password: string) => Promise<void> }) {
   const [show, setShow] = useState(false);
   const [email, setEmail] = useState("");
@@ -887,6 +942,7 @@ function Login({ onLogin }: { onLogin: (email: string, password: string) => Prom
   </div>;
 }
 
+// Placeholder sementara saat isi halaman sedang dimuat.
 function PageSkeleton({ dashboard }: { dashboard: boolean }) {
   return <div className={`page-skeleton ${dashboard ? "dashboard-skeleton" : "table-skeleton"}`} aria-label="Memuat halaman" role="status">
     <span className="sr-only">Memuat halaman...</span>
@@ -895,6 +951,7 @@ function PageSkeleton({ dashboard }: { dashboard: boolean }) {
     {dashboard ? <><div className="skeleton-columns"><div className="skeleton-card skeleton-chart"><i className="skeleton-line medium" /><i className="skeleton-line short" /><i className="skeleton-chart-area" /></div><div className="skeleton-card skeleton-chart"><i className="skeleton-line medium" /><i className="skeleton-donut" /><i className="skeleton-line medium" /></div></div><div className="skeleton-columns lower"><div className="skeleton-card skeleton-table"><i className="skeleton-line medium" />{[1, 2, 3, 4].map((item) => <i className="skeleton-row" key={item} />)}</div><div className="skeleton-card skeleton-activity"><i className="skeleton-line medium" />{[1, 2, 3].map((item) => <i className="skeleton-row" key={item} />)}</div></div></> : <div className="skeleton-card skeleton-table"><div className="skeleton-toolbar"><i className="skeleton-input" /><i className="skeleton-button" /></div>{[1, 2, 3, 4, 5].map((item) => <i className="skeleton-row" key={item} />)}</div>}
   </div>;
 }
+// Jam yang diperbarui berkala pada area header aplikasi.
 function LiveClock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 1_000); return () => window.clearInterval(timer); }, []);
@@ -905,6 +962,7 @@ function LiveClock() {
   return <div className="topbar-clock" aria-label={`Waktu sekarang ${fullTime}`}><Time size={16} aria-hidden="true" /><time><span>{compactTime}</span><span className="topbar-clock-seconds">{seconds}</span></time></div>;
 }
 
+// Komponen akar yang mengatur sesi, navigasi, tema, dan notifikasi.
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [user, setUser] = useState<{ id: number; name: string; email: string } | null>(null);

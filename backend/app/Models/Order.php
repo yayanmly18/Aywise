@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+// Model pesanan dan relasi ke pelanggan, rincian, pembayaran, serta pemasukan.
 class Order extends Model
 {
     protected $fillable = ['order_code', 'customer_id', 'order_date', 'due_date', 'total_amount', 'work_status', 'pickup_status', 'notes'];

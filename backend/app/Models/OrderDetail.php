@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+// Satu item layanan di dalam sebuah pesanan.
 class OrderDetail extends Model
 {
     protected $fillable = ['order_id', 'service_id', 'measurement_id', 'garment_name', 'quantity', 'unit_price', 'subtotal', 'garment_label_code', 'notes'];

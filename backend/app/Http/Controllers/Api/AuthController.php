@@ -8,8 +8,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
+// Menangani login, logout, dan pengambilan identitas akun yang sedang aktif.
 class AuthController extends Controller
 {
+    // Memeriksa kredensial dan menerbitkan token akses.
     public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([
@@ -32,12 +34,14 @@ class AuthController extends Controller
         ]);
     }
 
+    // Menghapus token akses yang sedang digunakan.
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()?->delete();
         return response()->json(['message' => 'Berhasil keluar.']);
     }
 
+    // Mengembalikan identitas pengguna yang sedang login.
     public function me(Request $request): JsonResponse
     {
         return response()->json(['data' => $request->user()->only(['id', 'name', 'email'])]);

@@ -1,6 +1,8 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap");
 @import "tailwindcss";
 
+/* Gaya frontend AYWISE: aturan dasar, layout, komponen halaman, tema gelap, lalu responsif. */
+
 :where(.app-shell, .app-shell *, .app-shell *::before, .app-shell *::after) {
   transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, fill 220ms ease, stroke 220ms ease;
 }
@@ -3045,3 +3047,211 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
   color: #272d39;
   background: #efedf9 !important;
 }
+
+/* AYWISE eco-green palette: a lighter, calmer expression of the tailoring brand. */
+.app-shell:not(.dark-mode) {
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(169, 208, 151, .20), transparent 31%),
+    radial-gradient(ellipse at 28% 100%, rgba(220, 237, 213, .32), transparent 38%),
+    #f6f8f3;
+}
+.app-shell:not(.dark-mode) .main-shell { background: transparent; }
+.app-shell:not(.dark-mode) .topbar {
+  background: rgba(250, 252, 248, .88);
+  border-bottom-color: rgba(177, 194, 171, .46);
+}
+.app-shell:not(.dark-mode) .sidebar {
+  color: #294333;
+  background: rgba(239, 246, 235, .96);
+  border-color: rgba(255, 255, 255, .82);
+  box-shadow: 0 12px 32px rgba(48, 83, 55, .09), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+.app-shell:not(.dark-mode) .sidebar-brand { border-bottom-color: rgba(93, 129, 91, .17); }
+.app-shell:not(.dark-mode) .sidebar-brand .brand-mark,
+.app-shell:not(.dark-mode) .sidebar.expanded .sidebar-brand .brand-mark,
+.app-shell:not(.dark-mode) .sidebar:not(.expanded) .sidebar-brand .brand-mark {
+  color: #264832;
+  background: transparent;
+}
+.app-shell:not(.dark-mode) .sidebar-brand .brand-mark span,
+.app-shell:not(.dark-mode) .sidebar.expanded .sidebar-brand .brand-mark span,
+.app-shell:not(.dark-mode) .sidebar:not(.expanded) .sidebar-brand .brand-mark span { color: #264832; }
+.app-shell:not(.dark-mode) .sidebar-brand .brand-mark svg,
+.app-shell:not(.dark-mode) .sidebar .brand-symbol { color: #4f8b59; }
+.app-shell:not(.dark-mode) .sidebar nav button,
+.app-shell:not(.dark-mode) .sidebar nav button > svg,
+.app-shell:not(.dark-mode) .sidebar nav button > .ri { color: #5c7060; }
+.app-shell:not(.dark-mode) .sidebar nav button:hover:not(.active),
+.app-shell:not(.dark-mode) .sidebar nav button:hover:not(.active) > svg,
+.app-shell:not(.dark-mode) .sidebar nav button:hover:not(.active) > .ri {
+  color: #315f3d;
+  background: rgba(103, 160, 92, .11);
+}
+.app-shell:not(.dark-mode) .sidebar nav button.active,
+.app-shell:not(.dark-mode) .sidebar nav button.active > svg,
+.app-shell:not(.dark-mode) .sidebar nav button.active > .ri {
+  color: #315f3d;
+  background: rgba(119, 174, 104, .17);
+  box-shadow: inset 0 0 0 1px rgba(91, 142, 77, .12);
+}
+.app-shell:not(.dark-mode) .sidebar nav button.active > i:last-child { background: #5b9654; }
+.app-shell:not(.dark-mode) .sidebar .nav-section { color: #839582; }
+.app-shell:not(.dark-mode) .sidebar .sidebar-expand-toggle {
+  color: #56705a;
+  background: rgba(255, 255, 255, .62);
+  border-color: rgba(103, 141, 98, .2);
+}
+.app-shell:not(.dark-mode) .welcome-row h1,
+.app-shell:not(.dark-mode) .page-heading h1 { color: #263b2d; }
+.app-shell:not(.dark-mode) .eyebrow { color: #55834f !important; }
+.app-shell:not(.dark-mode) .welcome-row > div > p:last-child,
+.app-shell:not(.dark-mode) .page-heading p { color: #68766a; }
+.app-shell:not(.dark-mode) .breadcrumb > span,
+.app-shell:not(.dark-mode) .breadcrumb > svg { color: #849486; }
+.app-shell:not(.dark-mode) .breadcrumb b { color: #415544; }
+.app-shell:not(.dark-mode) .business-name > div { background: #5d8f58; color: #fff; }
+.app-shell:not(.dark-mode) .glass-card {
+  background: rgba(255, 255, 255, .88);
+  border-color: rgba(255, 255, 255, .96);
+  box-shadow: 0 5px 20px rgba(43, 73, 47, .055), inset 0 0 0 1px rgba(197, 216, 190, .34);
+}
+.app-shell:not(.dark-mode) .stat-grid > .stat-card,
+.app-shell:not(.dark-mode) .order-stats > .stat-card,
+.app-shell:not(.dark-mode) .report-page .stat-grid > .stat-card {
+  background: rgba(255, 255, 255, .91) !important;
+  box-shadow: 0 5px 18px rgba(43, 73, 47, .055), inset 0 0 0 1px rgba(197, 216, 190, .38);
+}
+.app-shell:not(.dark-mode) .stat-icon,
+.app-shell:not(.dark-mode) .order-stats > .stat-card:nth-child(1) .stat-icon,
+.app-shell:not(.dark-mode) .report-page .stat-grid > .stat-card:nth-child(1) .stat-icon {
+  color: #507d4c; background: #edf5e9;
+}
+.app-shell:not(.dark-mode) .stat-icon.teal,
+.app-shell:not(.dark-mode) .order-stats > .stat-card:nth-child(2) .stat-icon,
+.app-shell:not(.dark-mode) .report-page .stat-grid > .stat-card:nth-child(2) .stat-icon {
+  color: #397a59; background: #e7f3e9;
+}
+.app-shell:not(.dark-mode) .stat-icon.blue,
+.app-shell:not(.dark-mode) .order-stats > .stat-card:nth-child(3) .stat-icon,
+.app-shell:not(.dark-mode) .report-page .stat-grid > .stat-card:nth-child(3) .stat-icon {
+  color: #56845e; background: #edf5e9;
+}
+.app-shell:not(.dark-mode) .stat-icon.amber,
+.app-shell:not(.dark-mode) .order-stats > .stat-card:nth-child(4) .stat-icon,
+.app-shell:not(.dark-mode) .report-page .stat-grid > .stat-card:nth-child(4) .stat-icon {
+  color: #9b7840; background: #f7f2e5;
+}
+.app-shell:not(.dark-mode) .stat-copy strong,
+.app-shell:not(.dark-mode) .order-stats .stat-copy strong,
+.app-shell:not(.dark-mode) .report-page .stat-copy strong { color: #293a2d !important; }
+.app-shell:not(.dark-mode) .stat-copy > span,
+.app-shell:not(.dark-mode) .order-stats .stat-copy > span,
+.app-shell:not(.dark-mode) .report-page .stat-copy > span { color: #748176 !important; }
+.app-shell:not(.dark-mode) .btn-primary,
+.app-shell:not(.dark-mode) .pagination button.active,
+.app-shell:not(.dark-mode) .pagination .pagination-controls > button.active {
+  color: #fff;
+  background: #527f4e;
+  box-shadow: 0 4px 12px rgba(69, 111, 65, .17);
+}
+.app-shell:not(.dark-mode) .btn-primary:hover,
+.app-shell:not(.dark-mode) .pagination button.active:hover { background: #416d43; }
+.app-shell:not(.dark-mode) .link-button,
+.app-shell:not(.dark-mode) .code { color: #4c8050; }
+.app-shell:not(.dark-mode) .chart-panel .legend .income,
+.app-shell:not(.dark-mode) .mini-chart .legend .income { background: #689c61; }
+.app-shell:not(.dark-mode) .chart-panel .legend .expense,
+.app-shell:not(.dark-mode) .mini-chart .legend .expense { background: #c5a76c; }
+.app-shell:not(.dark-mode) .chart-panel .chart-income-line,
+.app-shell:not(.dark-mode) .mini-chart .chart-income-line,
+.app-shell:not(.dark-mode) .chart-panel .chart-income-marker,
+.app-shell:not(.dark-mode) .mini-chart .chart-income-marker { stroke: #689c61; }
+.app-shell:not(.dark-mode) .chart-panel .chart-income-marker,
+.app-shell:not(.dark-mode) .mini-chart .chart-income-marker { fill: #689c61; }
+.app-shell:not(.dark-mode) .chart-panel .chart-expense-line,
+.app-shell:not(.dark-mode) .mini-chart .chart-expense-line,
+.app-shell:not(.dark-mode) .chart-panel .chart-expense-marker,
+.app-shell:not(.dark-mode) .mini-chart .chart-expense-marker { stroke: #c5a76c; }
+.app-shell:not(.dark-mode) .donut { background: conic-gradient(#88ac73 0 43%, #6f9c76 43% 75%, #c5a76c 75% 96%, #d6dfd1 96%); }
+.app-shell:not(.dark-mode) .donut:after { background: #fff; }
+.app-shell:not(.dark-mode) .status-list i.green { background: #6f9c76; }
+.app-shell:not(.dark-mode) .status-list i.blue { background: #88ac73; }
+.app-shell:not(.dark-mode) .timeline-item > span { color: #578151; background: #edf5e9; }
+.app-shell:not(.dark-mode) .badge-green { color: #3f7147; background: #eaf4e6; border-color: #cfe1c8; }
+.app-shell:not(.dark-mode) .badge-blue { color: #527b55; background: #eff5e9; border-color: #d5e3c8; }
+.app-shell:not(.dark-mode) .glass-card .badge-green,
+.app-shell:not(.dark-mode) .dashboard-grid.lower .table-panel .badge-green { color: #3f7147; background: #eaf4e6; border-color: #cfe1c8; }
+.app-shell:not(.dark-mode) .glass-card .badge-blue,
+.app-shell:not(.dark-mode) .dashboard-grid.lower .table-panel .badge-blue { color: #527b55; background: #eff5e9; border-color: #d5e3c8; }
+.app-shell:not(.dark-mode) .data-panel .custom-dropdown-menu button:hover,
+.app-shell:not(.dark-mode) .data-panel .custom-dropdown-menu button.selected { color: #365d3c; background: #edf5e9 !important; }
+.app-shell:not(.dark-mode) .top-search,
+.app-shell:not(.dark-mode) .search-box,
+.app-shell:not(.dark-mode) .select,
+.app-shell:not(.dark-mode) .filter-button { border-color: #dce7d8; }
+.dashboard-recommendation { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 18px; margin-top: 18px; padding: 19px 22px; border: 1px solid #e2e4e8; border-radius: 18px; background: linear-gradient(110deg, #fbfaf8, #f4f6f8); }
+.dashboard-recommendation-icon { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #dfe4e8; border-radius: 14px; color: #526f9e; background: #fff; }
+.dashboard-recommendation-content { min-width: 0; }
+.dashboard-recommendation-content .eyebrow { margin: 0 0 5px; color: #657083; font-size: 10px; font-weight: 700; letter-spacing: .09em; }
+.dashboard-recommendation-content h2 { margin: 0; color: #292a2f; font: 700 16px/1.4 "Manrope", sans-serif; }
+.dashboard-recommendation-content > p:last-child { margin: 4px 0 0; color: #626873; font-size: 12px; line-height: 1.5; }
+.dashboard-recommendation-result { min-width: 83px; padding-left: 18px; border-left: 1px solid #dfe2e6; display: flex; flex-direction: column; gap: 2px; }
+.dashboard-recommendation-result > span { color: #69707b; font-size: 11px; }
+.dashboard-recommendation-result strong { color: #292a2f; font: 700 20px/1.2 "Manrope", sans-serif; font-variant-numeric: tabular-nums; }
+.dashboard-recommendation-result small { margin-left: 3px; color: #7a7e86; font: 500 10px "DM Sans", sans-serif; }
+.dashboard-recommendation-link { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 12px; border: 1px solid #d7dbe1; border-radius: 11px; background: #fff; color: #475f87; font: 600 12px "DM Sans", sans-serif; cursor: pointer; white-space: nowrap; }
+.dashboard-recommendation-link:hover { border-color: #aab8ce; background: #f7f8fa; }
+.dark-mode .dashboard-recommendation { border-color: #3e3d44; background: linear-gradient(110deg, #29282e, #24272d); }
+.dark-mode .dashboard-recommendation-icon, .dark-mode .dashboard-recommendation-link { border-color: #4a4951; background: #302f36; color: #d0d8e8; }
+.dark-mode .dashboard-recommendation-content h2, .dark-mode .dashboard-recommendation-result strong { color: #f0eff2; }
+.dark-mode .dashboard-recommendation-content .eyebrow, .dark-mode .dashboard-recommendation-content > p:last-child, .dark-mode .dashboard-recommendation-result > span, .dark-mode .dashboard-recommendation-result small { color: #b4b3bc; }
+.dark-mode .dashboard-recommendation-result { border-color: #48474f; }
+@media (max-width: 720px) { .dashboard-recommendation { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; padding: 16px; } .dashboard-recommendation-result { grid-column: 2; grid-row: 2; min-width: 0; padding: 0; border: 0; flex-direction: row; align-items: baseline; gap: 7px; } .dashboard-recommendation-link { grid-column: 3; grid-row: 2; } }
+@media (max-width: 460px) { .dashboard-recommendation { grid-template-columns: auto minmax(0, 1fr); } .dashboard-recommendation-result { grid-column: 2; grid-row: auto; } .dashboard-recommendation-link { grid-column: 2; grid-row: auto; justify-self: start; } }
+
+/* Keep the light dashboard in the same soft green palette as its sidebar. */
+.app-shell:not(.dark-mode) .main-shell:has(.dashboard-page) {
+  background: rgba(244, 248, 240, .82);
+  border-color: rgba(177, 194, 171, .4);
+  box-shadow: 0 20px 58px rgba(48, 83, 55, .09), inset 0 1px 0 rgba(255, 255, 255, .78);
+}
+.app-shell:not(.dark-mode) .main-shell:has(.dashboard-page)::before {
+  background:
+    radial-gradient(ellipse at 12% 18%, rgba(169, 208, 151, .36), transparent 34%),
+    radial-gradient(ellipse at 85% 76%, rgba(192, 222, 181, .34), transparent 36%),
+    radial-gradient(ellipse at 76% 15%, rgba(222, 235, 211, .42), transparent 30%),
+    radial-gradient(ellipse at 42% 90%, rgba(207, 227, 198, .3), transparent 33%);
+}
+.app-shell:not(.dark-mode) .dashboard-page .glass-card {
+  background: rgba(250, 252, 248, .92);
+  border-color: rgba(221, 232, 216, .9);
+  box-shadow: 0 5px 20px rgba(43, 73, 47, .055), inset 0 0 0 1px rgba(255, 255, 255, .75);
+}
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-stat-grid > .stat-card {
+  background: radial-gradient(circle at 100% 0%, rgba(133, 177, 119, .13), transparent 48%), rgba(250, 252, 248, .96) !important;
+  border-color: #e1eadc;
+  box-shadow: 0 4px 14px rgba(48, 83, 55, .055);
+}
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-stat-grid .stat-icon,
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-stat-grid .stat-card:nth-child(n) .stat-icon {
+  color: #4f814d;
+  background: #eaf3e5;
+}
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-stat-grid .stat-card:nth-child(2) .stat-icon { color: #397a59; background: #e5f1e4; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-stat-grid .stat-card:nth-child(4) .stat-icon { color: #8a7646; background: #f1f0e2; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-stat-grid .stat-copy strong,
+.app-shell:not(.dark-mode) .dashboard-page .panel-title h3,
+.app-shell:not(.dark-mode) .dashboard-page .chart-summary strong,
+.app-shell:not(.dark-mode) .dashboard-page .status-list > div > strong,
+.app-shell:not(.dark-mode) .dashboard-page .table-panel td b { color: #2c4330 !important; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation {
+  border-color: #dce8d6;
+  background: linear-gradient(110deg, #f4f8f0, #edf5e9);
+}
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation-icon { color: #4f814d; background: #f9fcf7; border-color: #dce8d6; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation-link { color: #3f7046; border-color: #d1dfcb; background: #fbfdf9; }
+.app-shell:not(.dark-mode) .dashboard-page .status-panel .donut:after { background: #fafcf8; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-grid.lower th { background: rgba(238, 245, 234, .72); border-bottom-color: #e1e9dc; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-grid.lower td { border-bottom-color: #e8eee4; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-grid.lower tbody tr:hover { background: rgba(230, 240, 225, .48); }
+.app-shell:not(.dark-mode) .dashboard-page .link-button { color: #4c8050; }

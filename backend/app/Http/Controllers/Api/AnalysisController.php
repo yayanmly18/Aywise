@@ -12,8 +12,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+// Menghitung analisis fuzzy dari riwayat pesanan dan pemasukan.
 class AnalysisController extends Controller
 {
+    // Menjalankan permintaan utama controller ini.
     public function __invoke(Request $request): JsonResponse
     {
         $month = $request->validate(['month' => ['sometimes', 'date_format:Y-m']])['month'] ?? now()->format('Y-m');
@@ -89,6 +91,7 @@ class AnalysisController extends Controller
         ]]);
     }
 
+    // Menghitung derajat keanggotaan fuzzy untuk nilai masukan.
     private function memberships(float $value, float $lowLimit, float $midPoint, float $highLimit): array
     {
         return [
@@ -98,12 +101,14 @@ class AnalysisController extends Controller
         ];
     }
 
+    // Menghitung keanggotaan pada himpunan keluaran fuzzy.
     private function outputMemberships(float $value): array
     {
         return $this->memberships($value, 0, 50, 100);
     }
 
     /** @return array{0: float, 1: float, 2: float} */
+    // Menentukan parameter fuzzy dari rentang data historis.
     private function historicalParameters(array $values, float $minimumSpread): array
     {
         if ($values === []) $values = [0.0];
@@ -119,6 +124,7 @@ class AnalysisController extends Controller
         return [$low, $middle, $high];
     }
 
+    // Mengubah hasil agregasi fuzzy menjadi nilai tegas.
     private function centroid(array $activation): float
     {
         $steps = 10000;
