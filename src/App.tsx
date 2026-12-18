@@ -348,7 +348,7 @@ function Dashboard({ goTo, darkMode }: { goTo: (page: PageKey) => void; darkMode
   return (
     <div className="dashboard-page">
       <div className="welcome-row">
-        <div><p className="eyebrow">{todayLabel}</p><h1>{greeting}, Ibu Aya</h1><p>Ringkasan aktivitas {periodLabel(range.from, range.to)}.</p></div>
+        <div><p className="eyebrow">{todayLabel}</p><h1>{greeting}</h1><p>Ringkasan aktivitas {periodLabel(range.from, range.to)}.</p></div>
         <PeriodPicker darkMode={darkMode} onChange={setRange} />
       </div>
       <div className="stat-grid dashboard-stat-grid">
