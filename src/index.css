@@ -1611,6 +1611,12 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .dark-mode .chart-tooltip { background: rgba(36,39,45,.96); border-color: #4a4e56; }
 .dark-mode .chart-tooltip > b, .dark-mode .chart-tooltip > span > strong { color: #eef0f3; }
 .dark-mode .chart-tooltip > span { color: #b3b7bf; }
+.dark-mode .dashboard-page .chart-tooltip i.tooltip-income { background: #8b7cff; }
+.dark-mode .dashboard-page .chart-tooltip i.tooltip-expense { background: #ed58b8; }
+.dark-mode .dashboard-page .chart-tooltip > span.tooltip-income-row { color: #c9c2ff; }
+.dark-mode .dashboard-page .chart-tooltip > span.tooltip-income-row > strong { color: #a499ff; }
+.dark-mode .dashboard-page .chart-tooltip > span.tooltip-expense-row { color: #ffc0e6; }
+.dark-mode .dashboard-page .chart-tooltip > span.tooltip-expense-row > strong { color: #ff86d2; }
 .chart-wrap { height: 270px; grid-template-rows: minmax(0, 1fr) 22px; gap: 8px; padding: 10px 2px 0 58px; }
 .chart-wrap svg { overflow: hidden; }
 .chart-y { left: 0; top: 12px; bottom: 34px; color: #848c99; font-size: 10px; font-variant-numeric: tabular-nums; }
@@ -1623,7 +1629,7 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .chart-summary-main span { color: #818995; font-size: 10px; }
 .dashboard-page .chart-summary.mobile-columns .chart-summary-main strong { color: #689c61; }
 .dashboard-page .chart-summary.mobile-columns .chart-secondary b { color: #c5a76c; }
-.dashboard-page .chart-summary.mobile-columns .chart-secondary i { background: #c5a76c; }
+.dashboard-page .chart-summary.mobile-columns .chart-secondary i { display: none; }
 .dashboard-page .chart-summary.mobile-columns .chart-change { color: #689c61; background: rgba(104, 156, 97, .14); }
 .chart-summary-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding-bottom: 2px; }
 .chart-change { display: inline-flex; align-items: center; gap: 3px; padding: 5px 8px; border-radius: 999px; background: #edf4ef; color: #47796a; font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -1643,7 +1649,6 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .dark-mode .chart-summary-main strong { color: #f0f1f3; }
 .dark-mode .dashboard-page .chart-summary.mobile-columns .chart-summary-main strong { color: #8b7cff; }
 .dark-mode .dashboard-page .chart-summary.mobile-columns .chart-secondary b { color: #ed58b8; }
-.dark-mode .dashboard-page .chart-summary.mobile-columns .chart-secondary i { background: #ed58b8; }
 .dark-mode .dashboard-page .chart-summary.mobile-columns .chart-change { color: #b6adff; background: rgba(139, 124, 255, .16); }
 .dark-mode .chart-summary-main span, .dark-mode .chart-secondary { color: #afb4bd; }
 .dark-mode .chart-secondary b { color: #e4e6ea; }
@@ -3153,6 +3158,14 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
   background: rgba(255, 255, 255, .62);
   border-color: rgba(103, 141, 98, .2);
 }
+@media (max-width: 560px) {
+  .app-shell:not(.dark-mode) .sidebar {
+    background: #eff6eb;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: #e0eadb;
+  }
+}
 .app-shell:not(.dark-mode) .welcome-row h1,
 .app-shell:not(.dark-mode) .page-heading h1 { color: #263b2d; }
 .app-shell:not(.dark-mode) .eyebrow { color: #55834f !important; }
@@ -3257,8 +3270,19 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .dark-mode .dashboard-recommendation-content h2, .dark-mode .dashboard-recommendation-result strong { color: #f0eff2; }
 .dark-mode .dashboard-recommendation-content .eyebrow, .dark-mode .dashboard-recommendation-content > p:last-child, .dark-mode .dashboard-recommendation-result > span, .dark-mode .dashboard-recommendation-result small { color: #b4b3bc; }
 .dark-mode .dashboard-recommendation-result { border-color: #48474f; }
-@media (max-width: 720px) { .dashboard-recommendation { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; padding: 16px; } .dashboard-recommendation-result { grid-column: 2; grid-row: 2; min-width: 0; padding: 0; border: 0; flex-direction: row; align-items: baseline; gap: 7px; } .dashboard-recommendation-link { grid-column: 3; grid-row: 2; } }
-@media (max-width: 460px) { .dashboard-recommendation { grid-template-columns: auto minmax(0, 1fr); } .dashboard-recommendation-result { grid-column: 2; grid-row: auto; } .dashboard-recommendation-link { grid-column: 2; grid-row: auto; justify-self: start; } }
+@media (max-width: 720px) {
+  .dashboard-recommendation { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 16px; }
+  .dashboard-recommendation-content { grid-column: 1 / -1; grid-row: 1; }
+  .dashboard-recommendation-content .eyebrow { line-height: 1.5; overflow-wrap: anywhere; }
+  .dashboard-recommendation-result { grid-column: 1; grid-row: 2; min-width: 0; padding: 0; border: 0; flex-direction: row; align-items: baseline; gap: 7px; }
+  .dashboard-recommendation-link { grid-column: 2; grid-row: 2; align-self: center; }
+}
+@media (max-width: 460px) {
+  .dashboard-recommendation { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 14px; }
+  .dashboard-recommendation-content h2 { font-size: 15px; }
+  .dashboard-recommendation-result { grid-column: 1; grid-row: 2; }
+  .dashboard-recommendation-link { grid-column: 2; grid-row: 2; justify-self: end; padding-inline: 10px; font-size: 11px; }
+}
 
 /* Keep the light dashboard in the same soft green palette as its sidebar. */
 .app-shell:not(.dark-mode) .main-shell:has(.dashboard-page) {
@@ -3327,9 +3351,8 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
   .dashboard-page .chart-summary.mobile-columns .chart-summary-main strong { color: #689c61; font-size: clamp(15px, 5vw, 21px); overflow-wrap: anywhere; }
   .dashboard-page .chart-summary.mobile-columns .chart-summary-main span { font-size: 10px; }
   .dashboard-page .chart-summary.mobile-columns .chart-summary-side { grid-column: 2; grid-row: 1; width: auto; min-width: 0; align-items: stretch; }
-  .dashboard-page .chart-summary.mobile-columns .chart-secondary { display: grid; grid-template-columns: 8px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; align-items: center; gap: 3px 6px; width: 100%; min-height: 82px; padding: 10px; white-space: normal; }
-  .dashboard-page .chart-summary.mobile-columns .chart-secondary i { grid-column: 1; grid-row: 1 / span 2; }
-  .dashboard-page .chart-summary.mobile-columns .chart-secondary b { grid-column: 2; grid-row: 2; margin: 0; color: #c5a76c; font-size: clamp(13px, 4vw, 18px); overflow-wrap: anywhere; }
+  .dashboard-page .chart-summary.mobile-columns .chart-secondary { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; width: 100%; min-height: 82px; padding: 10px; white-space: normal; }
+  .dashboard-page .chart-summary.mobile-columns .chart-secondary b { margin: 0; color: #c5a76c; font-size: clamp(13px, 4vw, 18px); overflow-wrap: anywhere; }
   .dashboard-page .chart-summary.mobile-columns .chart-change-desktop { display: none; }
   .dashboard-page .chart-summary.mobile-columns .chart-change-mobile { display: inline-flex; align-self: flex-start; margin-top: 4px; padding: 4px 7px; font-size: 9px; }
   .dark-mode .dashboard-page .chart-summary.mobile-columns .chart-summary-main,
