@@ -32,7 +32,6 @@ import {
   Search,
   Shirt,
   ShoppingBag,
-  Sparkles,
   Sun,
   Time,
   Trash2,
@@ -360,7 +359,6 @@ function Dashboard({ goTo, darkMode }: { goTo: (page: PageKey) => void; darkMode
         <StatCard label="Total Pengeluaran" value={loading ? "Memuat…" : stats ? idr(stats.expenses) : "—"} icon={Wallet} tone="amber" />
       </div>
       <section className={`glass-card dashboard-recommendation ${analysis?.category === "Tinggi" ? "high" : analysis?.category === "Rendah" ? "low" : "medium"}`} aria-labelledby="dashboard-recommendation-title">
-        <div className="dashboard-recommendation-icon"><Sparkles size={19} /></div>
         <div className="dashboard-recommendation-content">
           <p className="eyebrow">ANALISIS &amp; REKOMENDASI · {periodLabel(range.from, range.to)}</p>
           <h2 id="dashboard-recommendation-title">{analysisLoading ? "Memuat rekomendasi…" : analysis?.no_data ? "Prioritas rekomendasi: —" : analysis ? `Prioritas rekomendasi: ${analysis.category}` : analysisError ? "Rekomendasi belum tersedia" : "Belum ada rekomendasi"}</h2>
