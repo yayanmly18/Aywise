@@ -41,12 +41,13 @@ class DashboardController extends Controller
         $previousRevenue = Income::where('user_id', $userId)->whereBetween('income_date', [$previousStart, $previousEnd])->sum('amount');
         $expenses = Expense::where('user_id', $userId)->whereBetween('expense_date', [$start, $end])->sum('amount');
         $orderQuery = Order::whereBetween('order_date', [$start, $end]);
-        $ordersCount = (clone $orderQuery)->count();
-        $previousOrders = Order::whereBetween('order_date', [$previousStart, $previousEnd])->count();
-        $statusCounts = (clone $orderQuery)->select('work_status', DB::raw('COUNT(*) as total'))->groupBy('work_status')->pluck('total', 'work_status');
+        $orderUnitsQuery = DB::table('orders')->join('order_details', 'orders.id', '=', 'order_details.order_id')->whereBetween('orders.order_date', [$start, $end]);
+        $ordersCount = (int) (clone $orderUnitsQuery)->sum('order_details.quantity');
+        $previousOrders = (int) DB::table('orders')->join('order_details', 'orders.id', '=', 'order_details.order_id')->whereBetween('orders.order_date', [$previousStart, $previousEnd])->sum('order_details.quantity');
+        $statusCounts = (clone $orderUnitsQuery)->selectRaw('orders.work_status as work_status, SUM(order_details.quantity) as total')->groupBy('orders.work_status')->pluck('total', 'work_status');
         $dailyIncome = Income::where('user_id', $userId)->whereBetween('income_date', [$start, $end])->selectRaw('DATE(income_date) as day, SUM(amount) as total')->groupBy('day')->pluck('total', 'day');
         $dailyExpense = Expense::where('user_id', $userId)->whereBetween('expense_date', [$start, $end])->selectRaw('DATE(expense_date) as day, SUM(amount) as total')->groupBy('day')->pluck('total', 'day');
-        $dailyOrders = Order::whereBetween('order_date', [$start, $end])->selectRaw('DATE(order_date) as day, COUNT(*) as total')->groupBy('day')->pluck('total', 'day');
+        $dailyOrders = (clone $orderUnitsQuery)->selectRaw('DATE(orders.order_date) as day, SUM(order_details.quantity) as total')->groupBy('day')->pluck('total', 'day');
         $trends = collect(range(0, $days - 1))->map(function ($offset) use ($start, $dailyIncome, $dailyExpense, $dailyOrders) {
             $date = $start->copy()->addDays($offset)->toDateString();
             return ['date' => $date, 'day' => (int) Carbon::parse($date)->day, 'income' => (float) ($dailyIncome[$date] ?? 0), 'expense' => (float) ($dailyExpense[$date] ?? 0), 'orders' => (int) ($dailyOrders[$date] ?? 0)];

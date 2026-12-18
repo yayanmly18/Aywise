@@ -96,6 +96,7 @@ Atur `FRONTEND_URL` pada `backend/.env` agar mencakup origin tempat frontend dib
 - Pesanan dapat berisi satu atau lebih detail pakaian. Pembuatan pesanan menyiapkan pembayaran awal berstatus **Belum Bayar**.
 - Pembayaran berstatus **Lunas** mencatat pemasukan secara otomatis.
 - Pesanan hanya dapat ditandai sudah diambil setelah pengerjaan selesai dan pembayaran lunas.
+- Ringkasan jumlah pesanan di Dashboard, Laporan, dan kartu status Data Pesanan menghitung total unit pada detail pakaian; tabel dan paginasi Data Pesanan tetap menghitung transaksi.
 - Ekspor laporan menggunakan periode bulan yang sedang dipilih.
 - Analisis rekomendasi menggunakan metode Fuzzy Mamdani dengan input total unit pakaian dari seluruh rincian pesanan dan total pendapatan bulanan. Beberapa pesanan dari pelanggan yang sama ikut dijumlahkan berdasarkan kuantitas tiap rincian, bukan dihitung sebagai satu baris pesanan. Parameter input dihitung dari data historis bulanan sampai periode yang dipilih: nilai minimum, rata-rata, dan maksimum. Bulan tanpa aktivitas di antara bulan pertama dan periode analisis dihitung sebagai nol. Proses rekomendasi menerapkan implikasi MIN, agregasi MAX, dan defuzzifikasi Centroid; hasilnya menjadi bahan pertimbangan pemilik usaha.
 

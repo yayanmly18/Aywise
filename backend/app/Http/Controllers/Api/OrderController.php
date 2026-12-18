@@ -26,15 +26,16 @@ class OrderController extends Controller
                     ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$search}%")));
             })->latest('order_date')->latest('id');
         $orders = $query->paginate(min($request->integer('per_page', 10), 100));
-        $stats = null;
-        if (!$request->filled('search') && !$request->filled('status')) {
-            $statusCounts = Order::query()->selectRaw('work_status, COUNT(*) as total')->groupBy('work_status')->pluck('total', 'work_status');
-            $stats = [
-                'waiting' => (int) ($statusCounts['Menunggu'] ?? 0),
-                'processing' => (int) ($statusCounts['Diproses'] ?? 0),
-                'done' => (int) ($statusCounts['Selesai'] ?? 0),
-            ];
-        }
+        $statusCounts = (clone $query)->setEagerLoads([])->reorder()
+            ->join('order_details', 'orders.id', '=', 'order_details.order_id')
+            ->selectRaw('orders.work_status as work_status, SUM(order_details.quantity) as total')
+            ->groupBy('orders.work_status')->get()->keyBy('work_status');
+        $stats = [
+            'total_units' => (int) $statusCounts->sum('total'),
+            'waiting' => (int) ($statusCounts['Menunggu']->total ?? 0),
+            'processing' => (int) ($statusCounts['Diproses']->total ?? 0),
+            'done' => (int) ($statusCounts['Selesai']->total ?? 0),
+        ];
         return response()->json([
             ...$orders->toArray(),
             'stats' => $stats,
