@@ -44,7 +44,10 @@ class CustomerController extends Controller
     // Mengambil satu data beserta relasi yang diperlukan.
     public function show(Customer $customer): JsonResponse
     {
-        return response()->json(['data' => $customer->load(['measurements', 'orders'])]);
+        return response()->json(['data' => $customer->load([
+            'measurements',
+            'orders' => fn ($query) => $query->with(['details', 'payment'])->latest('order_date')->latest('id'),
+        ])]);
     }
 
     // Memvalidasi lalu memperbarui data yang dipilih.

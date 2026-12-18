@@ -626,14 +626,18 @@ function OrderFormFields({ customers, services }: { customers: any[]; services: 
   const [items, setItems] = useState([{ key: 0, garmentName: "", serviceId: "", measurementId: "", quantity: 1 }]);
   const [nextItemKey, setNextItemKey] = useState(1);
   const [measurements, setMeasurements] = useState<any[]>([]);
+  const [orderHistory, setOrderHistory] = useState<any[]>([]);
+  const [orderHistoryLoading, setOrderHistoryLoading] = useState(false);
   const customerChoices = customers.map((item) => ({ item, label: `${item.customer_code} · ${item.name}` }));
   const serviceChoices = services.filter((item) => item.is_active).map((item) => ({ item, label: `${item.service_name} · ${currency(item.default_price)}` }));
   const measurementLabel = (item: any) => `${displayDate(item.measurement_date)} · #${item.id} · Dada ${item.chest_cm || "—"} cm · Pinggang ${item.waist_cm || "—"} cm`;
   const totalAmount = items.reduce((sum, item) => sum + Number(serviceChoices.find((choice) => String(choice.item.id) === item.serviceId)?.item.default_price || 0) * item.quantity, 0);
   useEffect(() => {
     setItems((current) => current.map((item) => ({ ...item, measurementId: "" })));
-    if (!customerId) { setMeasurements([]); return; }
+    if (!customerId) { setMeasurements([]); setOrderHistory([]); setOrderHistoryLoading(false); return; }
     let active = true;
+    setOrderHistory([]);
+    setOrderHistoryLoading(true);
     apiRequest<any>(`/measurements?customer_id=${encodeURIComponent(customerId)}&per_page=100`).then((response) => {
       if (!active) return;
       const customerMeasurements = response.data || [];
@@ -641,6 +645,11 @@ function OrderFormFields({ customers, services }: { customers: any[]; services: 
       const latestMeasurementId = customerMeasurements[0]?.id ? String(customerMeasurements[0].id) : "";
       setItems((current) => current.map((item) => ({ ...item, measurementId: latestMeasurementId })));
     }).catch(() => { if (active) setMeasurements([]); });
+    apiRequest<any>(`/customers/${encodeURIComponent(customerId)}`).then((response) => {
+      if (active) setOrderHistory(response.data?.orders || []);
+    }).catch(() => { if (active) setOrderHistory([]); }).finally(() => {
+      if (active) setOrderHistoryLoading(false);
+    });
     return () => { active = false; };
   }, [customerId]);
   return <div className="form-grid order-create-form">
@@ -652,6 +661,14 @@ function OrderFormFields({ customers, services }: { customers: any[]; services: 
         <label><span>Tanggal selesai</span><input name="due_date" type="date" /></label>
         <label className="order-notes-field"><span>Catatan pekerjaan</span><textarea name="notes" placeholder="Detail model atau kebutuhan pelanggan" /></label>
       </div>
+      {customerId && <section className="order-history-preview" aria-label="Riwayat pesanan pelanggan">
+        <div className="order-history-heading"><b>Riwayat pesanan pelanggan</b><span>{orderHistoryLoading ? "Memuat…" : `${orderHistory.length} pesanan`}</span></div>
+        {orderHistoryLoading ? <p className="order-history-empty">Memuat semua pesanan pelanggan…</p> : orderHistory.length ? <div className="order-history-list">{orderHistory.map((order) => <article className="order-history-row" key={order.id}>
+          <div><b>{order.order_code}</b><span>{displayDate(order.order_date)} · {order.work_status} · {order.payment?.payment_status || "Belum Bayar"}</span></div>
+          <strong>{currency(order.total_amount)}</strong>
+          <small>{(order.details || []).map((detail: any) => `${detail.garment_name} ×${detail.quantity}`).join(" · ") || "Belum ada rincian pakaian"}</small>
+        </article>)}</div> : <p className="order-history-empty">Pelanggan ini belum memiliki pesanan sebelumnya.</p>}
+      </section>}
     </section>
     <div className="order-items span-2">
       <input type="hidden" name="detail_count" value={items.length} />
@@ -695,7 +712,6 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
   const [statusFilter, setStatusFilter] = useState("Semua Status");
   const [modal, setModal] = useState<null | "add" | "detail" | "status" | "edit" | "label">(null);
   const [selected, setSelected] = useState<Row>({ _raw: {}, kode: "", nama: "", pesan: "", kerja: "Menunggu", ambil: "Belum Diambil", bayar: "Belum Bayar" });
-  const [workStatusInModal, setWorkStatusInModal] = useState("Menunggu");
   const [deleteRow, setDeleteRow] = useState<Row | null>(null);
   const [loading, setLoading] = useState(true);
   const pageSize = useResponsivePageSize(10);
@@ -730,7 +746,7 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
     if (type === "detail") {
       try { const response = await apiRequest<any>(`/orders/${row._id}`); setSelected(normalizeOrder(response.data)); }
       catch (error) { notify(error instanceof Error ? error.message : "Detail pesanan gagal dimuat."); return; }
-    } else { setSelected(row); setWorkStatusInModal(row.kerja); }
+    } else setSelected(row);
     setModal(type);
   };
   const save = async (form: FormData) => {
@@ -764,7 +780,7 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
       <div className="pagination"><span>Menampilkan {total ? (effectivePage - 1) * pageSize + 1 : 0}–{Math.min(effectivePage * pageSize, total)} dari {total} pesanan</span><div className="pagination-controls"><button aria-label="Halaman sebelumnya" disabled={effectivePage <= 1} onClick={() => setCurrentPage(effectivePage - 1)}><ChevronLeft size={15} /></button><PageJump key={effectivePage} page={effectivePage} pageCount={pageCount} onPageChange={setCurrentPage} /><button aria-label="Halaman berikutnya" disabled={effectivePage >= pageCount} onClick={() => setCurrentPage(effectivePage + 1)}><ChevronRight size={15} /></button></div></div>
     </div>
     {modal === "add" && <Modal title="Tambah Pesanan" wide submitLabel="Simpan Pesanan" onClose={() => setModal(null)} onSave={save}>{formOptionsLoading ? <div className="empty-state">Memuat pelanggan dan layanan...</div> : <OrderFormFields customers={customers} services={services} />}</Modal>}
-    {(modal === "edit" || modal === "status") && <Modal title={modal === "edit" ? "Edit Pesanan" : "Perbarui Status Pesanan"} onClose={() => setModal(null)} onSave={save}><div className="form-grid"><label><span>Status pengerjaan</span><CustomDropdown name="work_status" label="Status pengerjaan" value={workStatusInModal} onChange={setWorkStatusInModal} options={["Menunggu", "Diproses", "Selesai", "Dibatalkan"]} /></label><label><span>Status pengambilan</span><CustomDropdown name="pickup_status" label="Status pengambilan" defaultValue={selected.ambil} options={["Belum Diambil", "Sudah Diambil"]} disabled={workStatusInModal !== "Selesai"} /></label><label><span>Tanggal selesai</span><input type="date" name="due_date" defaultValue={selected._raw.due_date?.slice(0, 10) || ""} /></label></div><div className="info-callout"><Activity size={18} /><p>Pilihan pengambilan aktif setelah pengerjaan <b>Selesai</b>. Pesanan hanya dapat ditandai <b>Sudah Diambil</b> jika pembayaran juga lunas.</p></div></Modal>}
+    {(modal === "edit" || modal === "status") && <Modal title={modal === "edit" ? "Edit Pesanan" : "Perbarui Status Pesanan"} onClose={() => setModal(null)} onSave={save}><div className="form-grid"><label><span>Status pengerjaan</span><CustomDropdown name="work_status" label="Status pengerjaan" defaultValue={selected.kerja} options={["Menunggu", "Diproses", "Selesai", "Dibatalkan"]} /></label><label><span>Status pengambilan</span><CustomDropdown name="pickup_status" label="Status pengambilan" defaultValue={selected.ambil} options={["Belum Diambil", "Sudah Diambil"]} disabled={selected.kerja !== "Selesai" || selected.bayar !== "Lunas"} /></label><label><span>Tanggal selesai</span><input type="date" name="due_date" defaultValue={selected._raw.due_date?.slice(0, 10) || ""} /></label></div><div className="info-callout"><Activity size={18} /><p>{selected.kerja !== "Selesai" ? <>Simpan pengerjaan sebagai <b>Selesai</b>, lalu buka Edit lagi untuk mengaktifkan pilihan pengambilan.</> : selected.bayar !== "Lunas" ? <>Pembayaran harus <b>Lunas</b> sebelum pesanan dapat ditandai sudah diambil.</> : <>Pengerjaan sudah selesai dan pembayaran lunas. Status pengambilan dapat diperbarui.</>}</p></div></Modal>}
     {modal === "detail" && <Modal title="Detail Pesanan" detail onClose={() => setModal(null)}><div className="order-detail-head"><div><p>Kode Pesanan</p><strong>{selected.kode}</strong></div><Button icon={Printer} secondary onClick={() => setModal("label")}>Cetak Label</Button></div><div className="detail-list"><div><span>Pelanggan</span><b>{selected.nama}</b></div>{(selected._raw.details || []).map((detail: any) => <div key={detail.id}><span>{detail.garment_name} · {detail.service?.service_name || "Layanan"}{detail.measurement ? ` · Ukuran ${displayDate(detail.measurement.measurement_date)}` : ""}</span><b>{detail.quantity} × {currency(detail.unit_price)}{detail.measurement ? ` · ${measurementSummary(detail.measurement)}` : ""}</b></div>)}{!(selected._raw.details || []).some((detail: any) => detail.measurement_id) && <div><span>Data ukuran</span><b>Belum ada ukuran terhubung ke pesanan ini</b></div>}<div><span>Total Biaya</span><b>{selected.total}</b></div><div><span>Tanggal pesanan</span><b>{selected.pesan}</b></div><div><span>Tanggal selesai</span><b>{selected.selesai}</b></div><div><span>Pengerjaan</span><Badge>{selected.kerja}</Badge></div><div><span>Pengambilan</span><Badge>{selected.ambil}</Badge></div><div><span>Pembayaran</span><Badge>{selected.bayar}</Badge></div></div></Modal>}
     {modal === "label" && <LabelModal order={selected} onClose={() => setModal(null)} />}
     {deleteRow && <Modal title="Hapus pesanan ini?" submitLabel="Hapus pesanan" pendingLabel="Menghapus..." onClose={() => setDeleteRow(null)} onSave={remove}><div className="confirm-box"><span><Trash2 size={22} /></span><p>Pesanan dengan status lunas atau pemasukan terkait tidak dapat dihapus agar riwayat transaksi tetap utuh.</p></div></Modal>}
@@ -940,7 +956,7 @@ function Login({ onLogin }: { onLogin: (email: string, password: string) => Prom
         <path d="M92 350H631" stroke="#f0d6a8" strokeOpacity=".4" strokeWidth="2" />
       </svg></div><div className="brand-message"><h1>Kelola usaha jahit<br />lebih mudah dan terarah.</h1><p>Dari pesanan hingga analisis usaha, semuanya dalam satu sistem.</p></div>
     </div>
-    <div className="login-form-panel"><div className="mobile-brand"><div className="brand-mark dark"><BrandSymbol size={22} /><span>AYWISE</span></div></div><form onSubmit={submit}><p className="eyebrow">SELAMAT DATANG</p><h2>Masuk ke AYWISE</h2><p>Sistem Informasi Manajemen Usaha Jahit</p><label><span>Email</span><div className="login-input"><UserRound size={18} /><input type="email" autoComplete="username" placeholder="Email pemilik usaha" value={email} onChange={(event) => setEmail(event.target.value)} required /></div></label><label><span>Password</span><div className="login-input"><LockKeyhole size={18} /><input type={show ? "text" : "password"} autoComplete="current-password" placeholder="Masukkan password" value={password} onChange={(event) => setPassword(event.target.value)} required /><button type="button" aria-label={show ? "Sembunyikan password" : "Tampilkan password"} onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label><div className="login-options"><label><input type="checkbox" /> Ingat saya</label></div>{error && <p className="login-error" role="alert">{error}</p>}<button className="login-button" disabled={submitting}>{submitting ? "Memeriksa akun..." : "Masuk ke Dashboard"} {!submitting && <ChevronRight size={18} />}</button></form><p className="copyright">© 2025 AYWISE • AYA Tailor</p></div>
+    <div className="login-form-panel"><div className="mobile-brand"><div className="brand-mark dark"><BrandSymbol size={22} /><span>AYWISE</span></div></div><form onSubmit={submit}><p className="eyebrow">SELAMAT DATANG</p><h2>Masuk ke AYWISE</h2><p>Sistem Informasi Manajemen Usaha Jahit</p><label><span>Email</span><div className="login-input"><UserRound size={18} /><input type="email" autoComplete="username" placeholder="Email pemilik usaha" value={email} onChange={(event) => setEmail(event.target.value)} required /></div></label><label><span>Password</span><div className="login-input"><LockKeyhole size={18} /><input type={show ? "text" : "password"} autoComplete="current-password" placeholder="Masukkan password" value={password} onChange={(event) => setPassword(event.target.value)} required /><button type="button" aria-label={show ? "Sembunyikan password" : "Tampilkan password"} onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>{error && <p className="login-error" role="alert">{error}</p>}<button className="login-button" disabled={submitting}>{submitting ? "Memeriksa akun..." : "Masuk ke Dashboard"} {!submitting && <ChevronRight size={18} />}</button></form><p className="copyright">© 2025 AYWISE • AYA Tailor</p></div>
   </div>;
 }
 
