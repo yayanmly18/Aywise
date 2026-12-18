@@ -7,6 +7,7 @@ use App\Models\Expense;
 use App\Models\FuzzyAnalysis;
 use App\Models\Income;
 use App\Models\Order;
+use App\Models\OrderDetail;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class AnalysisController extends Controller
         $start = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
         $end = $start->copy()->endOfMonth();
         $userId = $request->user()->id;
-        $orders = Order::whereBetween('order_date', [$start, $end])->count();
+        $orders = (int) OrderDetail::whereHas('order', fn ($query) => $query->whereBetween('order_date', [$start, $end]))->sum('quantity');
         $revenue = (float) Income::where('user_id', $userId)->whereBetween('income_date', [$start, $end])->sum('amount');
         $expenses = (float) Expense::where('user_id', $userId)->whereBetween('expense_date', [$start, $end])->sum('amount');
 
@@ -45,9 +46,9 @@ class AnalysisController extends Controller
         // Derive each input range from recorded monthly history up to the
         // selected period, so later periods do not affect earlier analyses.
         $orderHistory = [];
-        foreach (Order::whereDate('order_date', '<=', $end)->pluck('order_date') as $date) {
-            $key = Carbon::parse($date)->format('Y-m');
-            $orderHistory[$key] = ($orderHistory[$key] ?? 0) + 1;
+        foreach (Order::whereDate('order_date', '<=', $end)->withSum('details', 'quantity')->get(['id', 'order_date']) as $order) {
+            $key = Carbon::parse($order->order_date)->format('Y-m');
+            $orderHistory[$key] = ($orderHistory[$key] ?? 0) + (int) ($order->details_sum_quantity ?? 0);
         }
         $revenueHistory = [];
         foreach (Income::where('user_id', $userId)->whereDate('income_date', '<=', $end)->get(['income_date', 'amount']) as $income) {
