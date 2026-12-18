@@ -467,12 +467,13 @@ type CustomDropdownProps = {
   defaultValue?: string;
   onChange?: (value: string) => void;
   disabledOptions?: string[];
+  disabled?: boolean;
   className?: string;
   mobileIcon?: IconType;
 };
 
 // Dropdown kustom untuk pilihan formulir dan filter.
-function CustomDropdown({ label, name, options, optionValues, value, defaultValue, onChange, disabledOptions = [], className = "", mobileIcon: MobileIcon }: CustomDropdownProps) {
+function CustomDropdown({ label, name, options, optionValues, value, defaultValue, onChange, disabledOptions = [], disabled = false, className = "", mobileIcon: MobileIcon }: CustomDropdownProps) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(value ?? defaultValue ?? options[0] ?? "");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -486,7 +487,7 @@ function CustomDropdown({ label, name, options, optionValues, value, defaultValu
   const choose = (option: string) => { setSelected(option); onChange?.(option); setOpen(false); };
   return <div className={`custom-dropdown ${className}`} ref={rootRef}>
     {name && <input type="hidden" name={name} value={optionValues?.[options.indexOf(selected)] ?? selected} />}
-    <button type="button" className="custom-dropdown-trigger" aria-label={`${label}: ${selected}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((wasOpen) => !wasOpen)} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>{MobileIcon && <MobileIcon className="custom-dropdown-mobile-icon" size={17} aria-hidden="true" />}<span>{selected}</span><ChevronDown size={15} aria-hidden="true" /></button>
+    <button type="button" className="custom-dropdown-trigger" aria-label={`${label}: ${selected}`} aria-haspopup="listbox" aria-expanded={open} disabled={disabled} onClick={() => setOpen((wasOpen) => !wasOpen)} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>{MobileIcon && <MobileIcon className="custom-dropdown-mobile-icon" size={17} aria-hidden="true" />}<span>{selected}</span><ChevronDown size={15} aria-hidden="true" /></button>
     {open && <div className="custom-dropdown-menu" role="listbox" aria-label={label}>{options.map((option) => <button type="button" role="option" aria-selected={selected === option} disabled={disabledOptions.includes(option)} className={selected === option ? "selected" : ""} key={option} onClick={() => choose(option)}>{option}{selected === option && <Check size={15} />}</button>)}</div>}
   </div>;
 }
@@ -694,6 +695,7 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
   const [statusFilter, setStatusFilter] = useState("Semua Status");
   const [modal, setModal] = useState<null | "add" | "detail" | "status" | "edit" | "label">(null);
   const [selected, setSelected] = useState<Row>({ _raw: {}, kode: "", nama: "", pesan: "", kerja: "Menunggu", ambil: "Belum Diambil", bayar: "Belum Bayar" });
+  const [workStatusInModal, setWorkStatusInModal] = useState("Menunggu");
   const [deleteRow, setDeleteRow] = useState<Row | null>(null);
   const [loading, setLoading] = useState(true);
   const pageSize = useResponsivePageSize(10);
@@ -728,7 +730,7 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
     if (type === "detail") {
       try { const response = await apiRequest<any>(`/orders/${row._id}`); setSelected(normalizeOrder(response.data)); }
       catch (error) { notify(error instanceof Error ? error.message : "Detail pesanan gagal dimuat."); return; }
-    } else setSelected(row);
+    } else { setSelected(row); setWorkStatusInModal(row.kerja); }
     setModal(type);
   };
   const save = async (form: FormData) => {
@@ -762,7 +764,7 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
       <div className="pagination"><span>Menampilkan {total ? (effectivePage - 1) * pageSize + 1 : 0}–{Math.min(effectivePage * pageSize, total)} dari {total} pesanan</span><div className="pagination-controls"><button aria-label="Halaman sebelumnya" disabled={effectivePage <= 1} onClick={() => setCurrentPage(effectivePage - 1)}><ChevronLeft size={15} /></button><PageJump key={effectivePage} page={effectivePage} pageCount={pageCount} onPageChange={setCurrentPage} /><button aria-label="Halaman berikutnya" disabled={effectivePage >= pageCount} onClick={() => setCurrentPage(effectivePage + 1)}><ChevronRight size={15} /></button></div></div>
     </div>
     {modal === "add" && <Modal title="Tambah Pesanan" wide submitLabel="Simpan Pesanan" onClose={() => setModal(null)} onSave={save}>{formOptionsLoading ? <div className="empty-state">Memuat pelanggan dan layanan...</div> : <OrderFormFields customers={customers} services={services} />}</Modal>}
-    {(modal === "edit" || modal === "status") && <Modal title={modal === "edit" ? "Edit Pesanan" : "Perbarui Status Pesanan"} onClose={() => setModal(null)} onSave={save}><div className="form-grid"><label><span>Status pengerjaan</span><CustomDropdown name="work_status" label="Status pengerjaan" defaultValue={selected.kerja} options={["Menunggu", "Diproses", "Selesai", "Dibatalkan"]} /></label><label><span>Status pengambilan</span><CustomDropdown name="pickup_status" label="Status pengambilan" defaultValue={selected.ambil} options={["Belum Diambil", "Sudah Diambil"]} /></label><label><span>Tanggal selesai</span><input type="date" name="due_date" defaultValue={selected._raw.due_date?.slice(0, 10) || ""} /></label></div><div className="info-callout"><Activity size={18} /><p>Pesanan hanya dapat ditandai <b>Sudah Diambil</b> jika pengerjaan sudah selesai dan pembayaran sudah lunas.</p></div></Modal>}
+    {(modal === "edit" || modal === "status") && <Modal title={modal === "edit" ? "Edit Pesanan" : "Perbarui Status Pesanan"} onClose={() => setModal(null)} onSave={save}><div className="form-grid"><label><span>Status pengerjaan</span><CustomDropdown name="work_status" label="Status pengerjaan" value={workStatusInModal} onChange={setWorkStatusInModal} options={["Menunggu", "Diproses", "Selesai", "Dibatalkan"]} /></label><label><span>Status pengambilan</span><CustomDropdown name="pickup_status" label="Status pengambilan" defaultValue={selected.ambil} options={["Belum Diambil", "Sudah Diambil"]} disabled={workStatusInModal !== "Selesai"} /></label><label><span>Tanggal selesai</span><input type="date" name="due_date" defaultValue={selected._raw.due_date?.slice(0, 10) || ""} /></label></div><div className="info-callout"><Activity size={18} /><p>Pilihan pengambilan aktif setelah pengerjaan <b>Selesai</b>. Pesanan hanya dapat ditandai <b>Sudah Diambil</b> jika pembayaran juga lunas.</p></div></Modal>}
     {modal === "detail" && <Modal title="Detail Pesanan" detail onClose={() => setModal(null)}><div className="order-detail-head"><div><p>Kode Pesanan</p><strong>{selected.kode}</strong></div><Button icon={Printer} secondary onClick={() => setModal("label")}>Cetak Label</Button></div><div className="detail-list"><div><span>Pelanggan</span><b>{selected.nama}</b></div>{(selected._raw.details || []).map((detail: any) => <div key={detail.id}><span>{detail.garment_name} · {detail.service?.service_name || "Layanan"}{detail.measurement ? ` · Ukuran ${displayDate(detail.measurement.measurement_date)}` : ""}</span><b>{detail.quantity} × {currency(detail.unit_price)}{detail.measurement ? ` · ${measurementSummary(detail.measurement)}` : ""}</b></div>)}{!(selected._raw.details || []).some((detail: any) => detail.measurement_id) && <div><span>Data ukuran</span><b>Belum ada ukuran terhubung ke pesanan ini</b></div>}<div><span>Total Biaya</span><b>{selected.total}</b></div><div><span>Tanggal pesanan</span><b>{selected.pesan}</b></div><div><span>Tanggal selesai</span><b>{selected.selesai}</b></div><div><span>Pengerjaan</span><Badge>{selected.kerja}</Badge></div><div><span>Pengambilan</span><Badge>{selected.ambil}</Badge></div><div><span>Pembayaran</span><Badge>{selected.bayar}</Badge></div></div></Modal>}
     {modal === "label" && <LabelModal order={selected} onClose={() => setModal(null)} />}
     {deleteRow && <Modal title="Hapus pesanan ini?" submitLabel="Hapus pesanan" pendingLabel="Menghapus..." onClose={() => setDeleteRow(null)} onSave={remove}><div className="confirm-box"><span><Trash2 size={22} /></span><p>Pesanan dengan status lunas atau pemasukan terkait tidak dapat dihapus agar riwayat transaksi tetap utuh.</p></div></Modal>}
