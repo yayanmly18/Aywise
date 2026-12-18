@@ -26,6 +26,22 @@ class AnalysisController extends Controller
         $revenue = (float) Income::where('user_id', $userId)->whereBetween('income_date', [$start, $end])->sum('amount');
         $expenses = (float) Expense::where('user_id', $userId)->whereBetween('expense_date', [$start, $end])->sum('amount');
 
+        // Do not produce a fuzzy score when neither input has transaction data.
+        $incomeCount = Income::where('user_id', $userId)->whereBetween('income_date', [$start, $end])->count();
+        if ($orders === 0 && $incomeCount === 0) {
+            FuzzyAnalysis::where('user_id', $userId)
+                ->whereDate('period_start', $start->toDateString())
+                ->whereDate('period_end', $end->toDateString())
+                ->delete();
+
+            return response()->json(['data' => [
+                'period' => $month, 'no_data' => true,
+                'total_orders' => 0, 'total_revenue' => $revenue, 'total_expenses' => $expenses,
+                'parameters' => null, 'membership' => null, 'output_membership' => null,
+                'result_membership' => null, 'score' => null, 'category' => null, 'recommendation' => null,
+            ]]);
+        }
+
         // Derive each input range from recorded monthly history up to the
         // selected period, so later periods do not affect earlier analyses.
         $orderHistory = [];

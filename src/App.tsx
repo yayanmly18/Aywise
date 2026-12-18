@@ -361,12 +361,12 @@ function Dashboard({ goTo, darkMode }: { goTo: (page: PageKey) => void; darkMode
         <div className="dashboard-recommendation-icon"><Sparkles size={19} /></div>
         <div className="dashboard-recommendation-content">
           <p className="eyebrow">ANALISIS &amp; REKOMENDASI · {periodLabel(range.from, range.to)}</p>
-          <h2 id="dashboard-recommendation-title">{analysisLoading ? "Memuat rekomendasi…" : analysis ? `Prioritas rekomendasi: ${analysis.category}` : analysisError ? "Rekomendasi belum tersedia" : "Belum ada rekomendasi"}</h2>
-          <p>{analysisLoading ? "Hasil analisis sedang dihitung dari data usaha." : analysis ? analysis.recommendation : analysisError ? "Coba buka analisis kembali setelah koneksi pulih." : "Hasil analisis akan tampil di sini."}</p>
+          <h2 id="dashboard-recommendation-title">{analysisLoading ? "Memuat rekomendasi…" : analysis?.no_data ? "Prioritas rekomendasi: —" : analysis ? `Prioritas rekomendasi: ${analysis.category}` : analysisError ? "Rekomendasi belum tersedia" : "Belum ada rekomendasi"}</h2>
+          <p>{analysisLoading ? "Hasil analisis sedang dihitung dari data usaha." : analysis?.no_data ? "Belum ada pesanan atau pemasukan pada periode ini." : analysis ? analysis.recommendation : analysisError ? "Coba buka analisis kembali setelah koneksi pulih." : "Hasil analisis akan tampil di sini."}</p>
         </div>
         <div className="dashboard-recommendation-result">
           <span>Skor</span>
-          <strong>{analysisLoading ? "—" : analysis ? Number(analysis.score).toLocaleString("id-ID") : "—"}<small>/100</small></strong>
+          <strong>{analysisLoading || analysis?.no_data ? "—" : analysis ? Number(analysis.score).toLocaleString("id-ID") : "—"}<small>/100</small></strong>
         </div>
         <button className="dashboard-recommendation-link" type="button" onClick={() => goTo("analisis")}>Lihat analisis <ChevronRight size={16} /></button>
       </section>
@@ -874,13 +874,13 @@ function AnalysisPage() {
     <div className="glass-card analysis-period-card"><div className="analysis-period-heading"><div><p className="eyebrow">PERIODE ANALISIS</p><h2>Pilih bulan laporan</h2><p>Hasil analisis diperbarui dari transaksi yang tersimpan.</p></div><div className="analysis-period-controls"><MonthPicker label="Pilih periode analisis" value={selectedMonth} onChange={setSelectedMonth} /><Button icon={Search} disabled={loading || selectedMonth === month} onClick={() => setMonth(selectedMonth)}>Tampilkan</Button></div></div>
       {loading ? <div className="analysis-no-data">Memuat ringkasan dari database…</div> : data ? <div className="analysis-period-metrics"><div><span>Jumlah Pesanan</span><strong>{data.total_orders}</strong><small>pesanan pada {monthText}</small></div><div><span>Total Pendapatan</span><strong>{idr(data.total_revenue)}</strong><small>pemasukan tercatat</small></div><div><span>Total Pengeluaran</span><strong>{idr(data.total_expenses)}</strong><small>pengeluaran tercatat</small></div></div> : <div className="analysis-no-data"><span><CalendarDays className="calendar-icon" size={18} /></span><div><b>Data analisis gagal dimuat</b><p>Periksa koneksi lalu pilih periode lagi.</p></div></div>}
     </div>
-    {data && !loading && <>
+    {data && !loading && (data.no_data ? <div className="glass-card analysis-no-data"><span>—</span><div><b>Skor dan rekomendasi: —</b><p>Belum ada pesanan atau pemasukan pada periode ini. Hasil fuzzy akan tersedia setelah data dicatat.</p></div></div> : <>
       <div className="analysis-grid">
         <div className="glass-card fuzzy-summary"><PanelTitle title="Hasil Fuzzifikasi" subtitle={`Derajat keanggotaan dari data ${monthText}`} /><div className="fuzzy-bars">{[["Jumlah Pesanan", memberships.orders], ["Pendapatan", memberships.revenue]].flatMap(([label, values]: any) => [["Rendah", "low"], ["Sedang", "medium"], ["Tinggi", "high"]].map(([title, key]) => { const value = Number(values[key] || 0); return <div key={`${label}-${key}`}><span>{label} • <b>{title}</b></span><div><i className={`membership-${key}`} style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }} /></div><strong>{value.toFixed(2).replace(".", ",")}</strong></div>; }))}</div></div>
         <div className="glass-card fuzzy-summary"><PanelTitle title="Hasil Inferensi" subtitle="Nilai keluaran berdasarkan data periode" /><div className="fuzzy-bars">{[["Rendah", "low"], ["Sedang", "medium"], ["Tinggi", "high"]].map(([label, key]) => { const value = Number(output[key] || 0); return <div key={key}><span>Rekomendasi • <b>{label}</b></span><div><i className={`membership-${key}`} style={{ width: `${Math.max(0, Math.min(100, value * 100))}%` }} /></div><strong>{value.toFixed(2).replace(".", ",")}</strong></div>; })}</div></div>
       </div>
       <div className="analysis-grid lower-analysis"><div className={`recommendation-card analyzed ${categoryTone}`} style={{ "--score-progress": `${Math.max(0, Math.min(100, Number(data.score || 0)))}%` } as React.CSSProperties}><div className="score-ring is-ready"><div><strong>{Number(data.score || 0).toLocaleString("id-ID")}</strong><span>/ 100</span></div></div><p>HASIL ANALISIS · {monthText.toUpperCase()}</p><h2>Prioritas rekomendasi: {data.category}</h2><p className="rec-text">{data.recommendation}</p><div className="rec-note"><Activity size={17} /><span>Parameter input mengikuti minimum, rata-rata, dan maksimum data historis bulanan sampai periode terpilih. Gunakan rekomendasi sebagai bahan pertimbangan.</span></div></div></div>
-    </>}
+    </>)}
   </>;
 }
 // Form masuk yang meneruskan kredensial ke proses autentikasi aplikasi.
