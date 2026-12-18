@@ -245,8 +245,10 @@ function LineChart({ data = [], dual = false, metric = "income" }: { data?: Tren
 }
 
 // Ringkasan angka yang menyertai grafik.
-function ChartSummary({ value, caption, change, secondary }: { value: string; caption: string; change?: string; secondary?: { label: string; value: string } }) {
-  return <div className="chart-summary"><div className="chart-summary-main"><strong>{value}</strong><span>{caption}</span></div><div className="chart-summary-side">{change && <span className={`chart-change${change.startsWith("-") ? " is-down" : ""}`}>{change.startsWith("-") ? <ArrowDownRight size={14} /> : <ArrowUpRight size={14} />}{change}</span>}{secondary && <span className="chart-secondary"><i />{secondary.label} <b>{secondary.value}</b></span>}</div></div>;
+function ChartSummary({ value, caption, change, secondary, mobileColumns = false }: { value: string; caption: string; change?: string; secondary?: { label: string; value: string }; mobileColumns?: boolean }) {
+  const changeClass = `chart-change${change?.startsWith("-") ? " is-down" : ""}`;
+  const changeContent = change && <>{change.startsWith("-") ? <ArrowDownRight size={14} /> : <ArrowUpRight size={14} />}{change}</>;
+  return <div className={`chart-summary${mobileColumns ? " mobile-columns" : ""}`}><div className="chart-summary-main"><strong>{value}</strong><span>{caption}</span>{mobileColumns && change && <span className={`${changeClass} chart-change-mobile`}>{changeContent}</span>}</div><div className="chart-summary-side">{change && <span className={`${changeClass}${mobileColumns ? " chart-change-desktop" : ""}`}>{changeContent}</span>}{secondary && <span className="chart-secondary"><i />{secondary.label} <b>{secondary.value}</b></span>}</div></div>;
 }
 
 // Judul panel dengan keterangan dan aksi opsional.
@@ -373,7 +375,7 @@ function Dashboard({ goTo, darkMode }: { goTo: (page: PageKey) => void; darkMode
       <div className="dashboard-grid">
         <div className="glass-card chart-panel">
           <PanelTitle title="Tren Pendapatan" subtitle="Pemasukan dan pengeluaran pada periode terpilih" action={<div className="legend"><span className="income" />Pemasukan <span className="expense" />Pengeluaran</div>} />
-          <ChartSummary value={loading ? "Memuat…" : stats ? idr(stats.revenue) : "—"} caption="Total pemasukan periode ini" change={displayPercent(stats?.revenue_change_percent)} secondary={{ label: "Pengeluaran", value: loading ? "…" : stats ? idr(stats.expenses) : "—" }} />
+          <ChartSummary value={loading ? "Memuat…" : stats ? idr(stats.revenue) : "—"} caption="Pemasukan" change={displayPercent(stats?.revenue_change_percent)} secondary={{ label: "Pengeluaran", value: loading ? "…" : stats ? idr(stats.expenses) : "—" }} mobileColumns />
           <LineChart data={trends} dual />
         </div>
         <div className="glass-card status-panel">
@@ -443,7 +445,7 @@ function FormFields({ page, initial, customers: customerOptions = [], orders: or
     const selected = options.find((option) => String(option.value) === String(value))?.label || "Pilih "+label.toLowerCase();
     const labels = ["Pilih "+label.toLowerCase(), ...options.map((option) => option.label)];
     const values = ["", ...options.map((option) => option.value)];
-    return <label key={name}><span>{label}</span><CustomDropdown label={label} name={name} options={labels} optionValues={values} value={selected} /></label>;
+    return <label key={name}><span>{label}</span>{name === "customer_id" ? <CustomerPicker name={name} customers={customerOptions} value={value} initialCustomer={initial?.customer} /> : <CustomDropdown label={label} name={name} options={labels} optionValues={values} value={selected} />}</label>;
   };
   const date = (value?: string) => value?.slice(0, 10) || new Date().toISOString().slice(0, 10);
   const fields: Record<string, React.ReactNode[]> = {
@@ -489,6 +491,67 @@ function CustomDropdown({ label, name, options, optionValues, value, defaultValu
     {name && <input type="hidden" name={name} value={optionValues?.[options.indexOf(selected)] ?? selected} />}
     <button type="button" className="custom-dropdown-trigger" aria-label={`${label}: ${selected}`} aria-haspopup="listbox" aria-expanded={open} disabled={disabled} onClick={() => setOpen((wasOpen) => !wasOpen)} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>{MobileIcon && <MobileIcon className="custom-dropdown-mobile-icon" size={17} aria-hidden="true" />}<span>{selected}</span><ChevronDown size={15} aria-hidden="true" /></button>
     {open && <div className="custom-dropdown-menu" role="listbox" aria-label={label}>{options.map((option) => <button type="button" role="option" aria-selected={selected === option} disabled={disabledOptions.includes(option)} className={selected === option ? "selected" : ""} key={option} onClick={() => choose(option)}>{option}{selected === option && <Check size={15} />}</button>)}</div>}
+  </div>;
+}
+
+// Pemilih pelanggan dengan pencarian server agar tetap praktis saat data pelanggan bertambah.
+function CustomerPicker({ name = "customer_id", label = "Pilih pelanggan", customers = [], value, initialCustomer, onChange }: { name?: string; label?: string; customers?: any[]; value?: string | number; initialCustomer?: any; onChange?: (customerId: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [options, setOptions] = useState(customers);
+  const [selectedCustomer, setSelectedCustomer] = useState<any>(() => customers.find((customer) => String(customer.id) === String(value)) || initialCustomer || null);
+  const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+
+  useEffect(() => {
+    setOptions(customers);
+    if (value === undefined || value === "") { setSelectedCustomer(null); return; }
+    const match = customers.find((customer) => String(customer.id) === String(value));
+    if (match) setSelectedCustomer(match);
+    else if (initialCustomer && String(initialCustomer.id) === String(value)) setSelectedCustomer(initialCustomer);
+  }, [customers, value, initialCustomer]);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !search.trim()) { setOptions(customers); setLoading(false); setSearchError(false); return; }
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setSearchError(false);
+      apiRequest<any>(`/customers?${new URLSearchParams({ search: search.trim(), per_page: "100" })}`)
+        .then((response) => { if (active) setOptions(response.data || []); })
+        .catch(() => { if (active) { setOptions([]); setSearchError(true); } })
+        .finally(() => { if (active) setLoading(false); });
+    }, 220);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [customers, open, search]);
+
+  const choose = (customer: any) => {
+    setSelectedCustomer(customer);
+    onChange?.(String(customer.id));
+    setSearch("");
+    setOpen(false);
+  };
+
+  return <div className="customer-picker" ref={rootRef}>
+    <input type="hidden" name={name} value={value ?? selectedCustomer?.id ?? ""} />
+    <button type="button" className="custom-dropdown-trigger customer-picker-trigger" aria-label={`${label}: ${selectedCustomer ? `${selectedCustomer.customer_code} · ${selectedCustomer.name}` : "Belum dipilih"}`} aria-haspopup="listbox" aria-expanded={open} aria-controls={listId} onClick={() => { setOpen((current) => !current); setSearch(""); }}>
+      <span>{selectedCustomer ? `${selectedCustomer.customer_code} · ${selectedCustomer.name}` : "Pilih pelanggan"}</span><ChevronDown size={15} aria-hidden="true" />
+    </button>
+    {open && <div className="customer-picker-menu" id={listId}>
+      <div className="customer-picker-search"><Search size={15} aria-hidden="true" /><input autoComplete="off" aria-label="Cari pelanggan berdasarkan nama atau kode" placeholder="Cari nama atau kode pelanggan..." value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }} /></div>
+      <div className="customer-picker-options" role="listbox" aria-label={label}>
+        {loading ? <p>Memuat pelanggan…</p> : searchError ? <p>Pencarian pelanggan gagal. Coba lagi.</p> : options.length ? options.map((customer) => <button type="button" role="option" aria-selected={String(customer.id) === String(value ?? selectedCustomer?.id ?? "")} key={customer.id} onClick={() => choose(customer)}><b>{customer.name}</b><span>{customer.customer_code}{customer.phone ? ` · ${customer.phone}` : ""}</span></button>) : <p>{search ? "Pelanggan tidak ditemukan." : "Belum ada pelanggan."}</p>}
+      </div>
+    </div>}
   </div>;
 }
 // Kontrol bulan untuk menyaring data laporan dan analisis.
@@ -628,7 +691,6 @@ function OrderFormFields({ customers, services }: { customers: any[]; services: 
   const [measurements, setMeasurements] = useState<any[]>([]);
   const [orderHistory, setOrderHistory] = useState<any[]>([]);
   const [orderHistoryLoading, setOrderHistoryLoading] = useState(false);
-  const customerChoices = customers.map((item) => ({ item, label: `${item.customer_code} · ${item.name}` }));
   const serviceChoices = services.filter((item) => item.is_active).map((item) => ({ item, label: `${item.service_name} · ${currency(item.default_price)}` }));
   const measurementLabel = (item: any) => `${displayDate(item.measurement_date)} · #${item.id} · Dada ${item.chest_cm || "—"} cm · Pinggang ${item.waist_cm || "—"} cm`;
   const totalAmount = items.reduce((sum, item) => sum + Number(serviceChoices.find((choice) => String(choice.item.id) === item.serviceId)?.item.default_price || 0) * item.quantity, 0);
@@ -656,7 +718,7 @@ function OrderFormFields({ customers, services }: { customers: any[]; services: 
     <section className="order-form-section span-2">
       <div className="order-section-heading"><b>Informasi pesanan</b><span>Pilih pelanggan dan jadwal pengerjaan.</span></div>
       <div className="order-header-fields">
-        <label><span>Pelanggan</span><CustomDropdown label="Pilih pelanggan" name="customer_id" options={["Pilih pelanggan", ...customerChoices.map((choice) => choice.label)]} optionValues={["", ...customerChoices.map((choice) => choice.item.id)]} value={customerChoices.find((choice) => String(choice.item.id) === customerId)?.label || "Pilih pelanggan"} onChange={(label) => setCustomerId(String(customerChoices.find((choice) => choice.label === label)?.item.id || ""))} /></label>
+        <label><span>Pelanggan</span><CustomerPicker label="Pilih pelanggan" customers={customers} value={customerId} onChange={setCustomerId} /></label>
         <label><span>Tanggal pesanan</span><input name="order_date" type="date" defaultValue={today} required /></label>
         <label><span>Tanggal selesai</span><input name="due_date" type="date" /></label>
         <label className="order-notes-field"><span>Catatan pekerjaan</span><textarea name="notes" placeholder="Detail model atau kebutuhan pelanggan" /></label>
