@@ -761,9 +761,9 @@ td { color: #4c5058; }
 .custom-dropdown-menu button { width: 100%; min-height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #35383e; text-align: left; font: 500 13px "DM Sans", sans-serif; cursor: pointer; }
 .custom-dropdown-menu button:hover, .custom-dropdown-menu button.selected { background: #eceef1; color: #292a2d; }
 .customer-picker { position: relative; min-width: 0; }
-.customer-picker-menu { position: absolute; z-index: 80; top: calc(100% + 7px); left: 0; right: 0; min-width: min(100%, 320px); padding: 7px; border: 1px solid #d8dbe1; border-radius: 13px; background: #fff; box-shadow: 0 14px 32px rgba(25,30,38,.18); }
-.customer-picker-search { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #d8dbe1; border-radius: 9px; background: #fff; color: #747d89; }
-.customer-picker-search input { width: 100%; min-width: 0; height: 38px; border: 0; outline: 0; background: transparent; color: #303640; font: inherit; font-size: 12px; }
+.customer-picker-menu { position: absolute; z-index: 80; top: calc(100% + 7px); left: 0; right: 0; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 7px; border: 1px solid #d8dbe1; border-radius: 13px; background: #fff; box-shadow: 0 14px 32px rgba(25,30,38,.18); }
+.customer-picker-search { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 10px; border: 1px solid #d8dbe1; border-radius: 9px; background: #fff; color: #747d89; }
+.customer-picker-search input { flex: 1; width: 0; min-width: 0; height: 38px; box-sizing: border-box; padding: 0; border: 0; outline: 0; background: transparent; color: #303640; font: inherit; font-size: 12px; }
 .customer-picker-search input::placeholder { color: #858d98; }
 .customer-picker-options { display: grid; max-height: 220px; margin-top: 6px; overflow-y: auto; }
 .customer-picker-options button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: #303640; text-align: left; cursor: pointer; }
@@ -3318,11 +3318,12 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
   .dashboard-page .chart-summary.mobile-columns .chart-summary-side { grid-column: 2; grid-row: 1; width: auto; min-width: 0; align-items: stretch; }
   .dashboard-page .chart-summary.mobile-columns .chart-secondary { display: grid; grid-template-columns: 8px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; align-items: center; gap: 3px 6px; width: 100%; min-height: 82px; padding: 10px; white-space: normal; }
   .dashboard-page .chart-summary.mobile-columns .chart-secondary i { grid-column: 1; grid-row: 1 / span 2; }
-  .dashboard-page .chart-summary.mobile-columns .chart-secondary b { grid-column: 2; grid-row: 2; margin: 0; font-size: clamp(13px, 4vw, 18px); overflow-wrap: anywhere; }
+  .dashboard-page .chart-summary.mobile-columns .chart-secondary b { grid-column: 2; grid-row: 2; margin: 0; color: #9a6a27; font-size: clamp(13px, 4vw, 18px); overflow-wrap: anywhere; }
   .dashboard-page .chart-summary.mobile-columns .chart-change-desktop { display: none; }
   .dashboard-page .chart-summary.mobile-columns .chart-change-mobile { display: inline-flex; align-self: flex-start; margin-top: 4px; padding: 4px 7px; font-size: 9px; }
   .dark-mode .dashboard-page .chart-summary.mobile-columns .chart-summary-main,
   .dark-mode .dashboard-page .chart-summary.mobile-columns .chart-secondary { border-color: #41454d; background: #2b2f36; }
+  .dark-mode .dashboard-page .chart-summary.mobile-columns .chart-secondary b { color: #e2bd78; }
   .dashboard-page .chart-wrap { height: 220px; grid-template-rows: minmax(0, 1fr) 18px; gap: 6px; padding: 8px 0 0 38px; }
   .dashboard-page .chart-x { font-size: 8px; }
   .dashboard-page .status-panel .donut { width: 112px; height: 112px; margin: 5px auto 13px; }
