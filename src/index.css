@@ -1621,6 +1621,8 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .chart-summary-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .chart-summary-main strong { color: #343a45; font: 750 clamp(21px, 2vw, 27px)/1.1 "Manrope", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
 .chart-summary-main span { color: #818995; font-size: 10px; }
+.dashboard-page .chart-summary.mobile-columns .chart-summary-main strong { color: #4f8a72; }
+.dashboard-page .chart-summary.mobile-columns .chart-secondary b { color: #c78b5d; }
 .chart-summary-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding-bottom: 2px; }
 .chart-change { display: inline-flex; align-items: center; gap: 3px; padding: 5px 8px; border-radius: 999px; background: #edf4ef; color: #47796a; font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .chart-change-mobile { display: none; }
@@ -1637,6 +1639,8 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .dark-mode .chart-grid-line { stroke: #454a54; }
 .dark-mode .chart-grid-vertical { opacity: .48; }
 .dark-mode .chart-summary-main strong { color: #f0f1f3; }
+.dark-mode .dashboard-page .chart-summary.mobile-columns .chart-summary-main strong { color: #8fc4a6; }
+.dark-mode .dashboard-page .chart-summary.mobile-columns .chart-secondary b { color: #ddb184; }
 .dark-mode .chart-summary-main span, .dark-mode .chart-secondary { color: #afb4bd; }
 .dark-mode .chart-secondary b { color: #e4e6ea; }
 .dark-mode .chart-change { color: #9bc0aa; background: #293831; }
@@ -3288,6 +3292,7 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .app-shell:not(.dark-mode) .dashboard-page .chart-summary strong,
 .app-shell:not(.dark-mode) .dashboard-page .status-list > div > strong,
 .app-shell:not(.dark-mode) .dashboard-page .table-panel td b { color: #2c4330 !important; }
+.app-shell:not(.dark-mode) .dashboard-page .chart-summary.mobile-columns .chart-summary-main strong { color: #4f8a72 !important; }
 .app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation {
   border-color: #dce8d6;
   background: linear-gradient(110deg, #f4f8f0, #edf5e9);
@@ -3317,17 +3322,17 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
   .dashboard-page .chart-secondary b { margin-left: auto; font-size: 11px; }
   .dashboard-page .chart-summary.mobile-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 8px; }
   .dashboard-page .chart-summary.mobile-columns .chart-summary-main { grid-column: 1; grid-row: 1; justify-content: center; min-height: 82px; padding: 10px; border: 1px solid #e4e9e1; border-radius: 11px; background: #f4f6f2; }
-  .dashboard-page .chart-summary.mobile-columns .chart-summary-main strong { font-size: clamp(15px, 5vw, 21px); overflow-wrap: anywhere; }
+  .dashboard-page .chart-summary.mobile-columns .chart-summary-main strong { color: #4f8a72; font-size: clamp(15px, 5vw, 21px); overflow-wrap: anywhere; }
   .dashboard-page .chart-summary.mobile-columns .chart-summary-main span { font-size: 10px; }
   .dashboard-page .chart-summary.mobile-columns .chart-summary-side { grid-column: 2; grid-row: 1; width: auto; min-width: 0; align-items: stretch; }
   .dashboard-page .chart-summary.mobile-columns .chart-secondary { display: grid; grid-template-columns: 8px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; align-items: center; gap: 3px 6px; width: 100%; min-height: 82px; padding: 10px; white-space: normal; }
   .dashboard-page .chart-summary.mobile-columns .chart-secondary i { grid-column: 1; grid-row: 1 / span 2; }
-  .dashboard-page .chart-summary.mobile-columns .chart-secondary b { grid-column: 2; grid-row: 2; margin: 0; color: #9a6a27; font-size: clamp(13px, 4vw, 18px); overflow-wrap: anywhere; }
+  .dashboard-page .chart-summary.mobile-columns .chart-secondary b { grid-column: 2; grid-row: 2; margin: 0; color: #c78b5d; font-size: clamp(13px, 4vw, 18px); overflow-wrap: anywhere; }
   .dashboard-page .chart-summary.mobile-columns .chart-change-desktop { display: none; }
   .dashboard-page .chart-summary.mobile-columns .chart-change-mobile { display: inline-flex; align-self: flex-start; margin-top: 4px; padding: 4px 7px; font-size: 9px; }
   .dark-mode .dashboard-page .chart-summary.mobile-columns .chart-summary-main,
   .dark-mode .dashboard-page .chart-summary.mobile-columns .chart-secondary { border-color: #41454d; background: #2b2f36; }
-  .dark-mode .dashboard-page .chart-summary.mobile-columns .chart-secondary b { color: #e2bd78; }
+  .dark-mode .dashboard-page .chart-summary.mobile-columns .chart-secondary b { color: #ddb184; }
   .dashboard-page .chart-wrap { height: 220px; grid-template-rows: minmax(0, 1fr) 18px; gap: 6px; padding: 8px 0 0 38px; }
   .dashboard-page .chart-x { font-size: 8px; }
   .dashboard-page .status-panel .donut { width: 112px; height: 112px; margin: 5px auto 13px; }

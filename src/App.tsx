@@ -80,8 +80,8 @@ const configs: Partial<Record<PageKey, { title: string; desc: string; button: st
   pelanggan: { title: "Data Pelanggan", desc: "Kelola informasi dan riwayat pelanggan AYA Tailor.", button: "Tambah Pelanggan", columns: [["kode", "Kode Pelanggan"], ["nama", "Nama"], ["hp", "Nomor HP"], ["alamat", "Alamat"], ["tanggal", "Tanggal Dibuat"]], rows: [] },
   ukuran: { title: "Data Ukuran Pakaian", desc: "Simpan ukuran pakaian setiap pelanggan secara terstruktur.", button: "Tambah Ukuran", columns: [["nama", "Nama Pelanggan"], ["tanggal", "Tanggal Pengukuran"], ["dada", "Lingkar Dada"], ["pinggang", "Lingkar Pinggang"], ["pinggul", "Lingkar Pinggul"], ["bahu", "Bahu"], ["lengan", "Panjang Lengan"], ["panjang", "Panjang Pakaian"]], rows: [] },
   layanan: { title: "Data Layanan", desc: "Atur jenis layanan jahit, harga standar, dan ketersediaannya.", button: "Tambah Layanan", columns: [["nama", "Nama Layanan"], ["deskripsi", "Deskripsi"], ["harga", "Harga Default"], ["status", "Status"]], rows: [] },
-  pembayaran: { title: "Pembayaran", desc: "Pantau pembayaran penuh untuk setiap pesanan pelanggan.", button: "Tambah Pembayaran", columns: [["kode", "Kode Pesanan"], ["nama", "Nama Pelanggan"], ["total", "Total Pembayaran"], ["tanggal", "Tanggal Pembayaran"], ["metode", "Metode"], ["status", "Status Pembayaran"]], rows: [] },
-  pemasukan: { title: "Pemasukan", desc: "Catat dan pantau seluruh pemasukan usaha.", button: "Tambah Pemasukan", columns: [["tanggal", "Tanggal"], ["sumber", "Sumber Pemasukan"], ["deskripsi", "Deskripsi"], ["nominal", "Nominal"]], rows: [] },
+  pembayaran: { title: "Pembayaran", desc: "Pembayaran dibuat otomatis dari pesanan. Perbarui statusnya saat pelanggan membayar.", button: "", columns: [["kode", "Kode Pesanan"], ["nama", "Nama Pelanggan"], ["total", "Total Pembayaran"], ["tanggal", "Tanggal Pembayaran"], ["metode", "Metode"], ["status", "Status Pembayaran"]], rows: [] },
+  pemasukan: { title: "Pemasukan", desc: "Pemasukan tercatat otomatis saat pembayaran pesanan dilunasi.", button: "", columns: [["tanggal", "Tanggal"], ["sumber", "Sumber Pemasukan"], ["deskripsi", "Deskripsi"], ["nominal", "Nominal"]], rows: [] },
   pengeluaran: { title: "Pengeluaran", desc: "Kelola biaya operasional dan pengeluaran usaha.", button: "Tambah Pengeluaran", columns: [["tanggal", "Tanggal"], ["deskripsi", "Deskripsi"], ["catatan", "Catatan"], ["nominal", "Nominal"]], rows: [] },
 };
 
@@ -374,7 +374,7 @@ function Dashboard({ goTo, darkMode }: { goTo: (page: PageKey) => void; darkMode
       </section>
       <div className="dashboard-grid">
         <div className="glass-card chart-panel">
-          <PanelTitle title="Tren Pendapatan" subtitle="Pemasukan dan pengeluaran pada periode terpilih" action={<div className="legend"><span className="income" />Pemasukan <span className="expense" />Pengeluaran</div>} />
+          <PanelTitle title="Tren Pendapatan" />
           <ChartSummary value={loading ? "Memuat…" : stats ? idr(stats.revenue) : "—"} caption="Pemasukan" change={displayPercent(stats?.revenue_change_percent)} secondary={{ label: "Pengeluaran", value: loading ? "…" : stats ? idr(stats.expenses) : "—" }} mobileColumns />
           <LineChart data={trends} dual />
         </div>
@@ -599,6 +599,7 @@ function DataPage({ page, notify }: { page: PageKey; notify: (s: string) => void
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const isServiceTable = page === "layanan";
+  const canAdd = page !== "pembayaran" && page !== "pemasukan";
   const tableFilterOptions = isServiceTable ? ["Semua Status", "Aktif", "Nonaktif"] : ["Semua Data", "Bulan Ini", "Bulan Lalu", "Tahun Ini"];
   const [tableFilter, setTableFilter] = useState(isServiceTable ? "Semua Status" : "Semua Data");
   const [modal, setModal] = useState<null | { type: "add" | "edit" | "detail"; row?: Row }>(null);
@@ -662,13 +663,13 @@ function DataPage({ page, notify }: { page: PageKey; notify: (s: string) => void
     catch (error) { notify(error instanceof Error ? error.message : "Detail data gagal dimuat."); }
   };
   return <>
-    <div className="page-heading"><div><h1>{config.title}</h1><p>{config.desc}</p></div><Button icon={Plus} onClick={() => openForm("add")}>{config.button}</Button></div>
+    <div className="page-heading"><div><h1>{config.title}</h1><p>{config.desc}</p></div>{canAdd && <Button icon={Plus} onClick={() => openForm("add")}>{config.button}</Button>}</div>
     {total && <div className="finance-overview"><StatCard label={page === "pemasukan" ? "Total Pemasukan Bulan Ini" : "Total Pengeluaran Bulan Ini"} value={total} icon={page === "pemasukan" ? ArrowUpRight : ArrowDownRight} tone={page === "pemasukan" ? "teal" : "amber"} change={page === "pemasukan" ? "18%" : undefined} /><div className="glass-card mini-chart"><PanelTitle title={`Grafik ${config.title}`} subtitle="Pergerakan selama bulan Mei" /><LineChart /></div></div>}
     <div className="glass-card data-panel">
       <div className="table-tools"><div className="search-box"><Search size={17} /><input value={query} onChange={(e) => { setQuery(e.target.value); setCurrentPage(1); }} placeholder={`Cari ${config.title.toLowerCase()}...`} /></div><div className="filter-group"><div className="filter-dropdown-with-icon">{!isServiceTable && <CalendarDays className="calendar-icon" size={16} />}<CustomDropdown label={isServiceTable ? "Filter status layanan" : "Filter periode data"} value={tableFilter} onChange={(value) => { setTableFilter(value); setCurrentPage(1); }} options={tableFilterOptions} mobileIcon={Equalizer} /></div></div></div>
       <div className="table-scroll" role="region" aria-label={`Tabel ${config.title}`} tabIndex={0}><table><thead><tr>{config.columns.map(([, label]) => <th key={label}>{label}</th>)}<th>Aksi</th></tr></thead>
         <tbody>{pageRows.map((row) => <tr key={row._id}>{config.columns.map(([key, label]) => <td key={key} data-label={label} className={key === "kode" ? "code" : ""}>{["status"].includes(key) ? <Badge>{row[key]}</Badge> : key === "nama" ? ["layanan", "ukuran", "pelanggan"].includes(page) ? <b>{row[key]}</b> : <div className="person-cell"><span>{(row[key] || "?").charAt(0)}</span><b>{row[key]}</b></div> : row[key]}</td>)}<td data-label="Aksi"><ActionMenu onDetail={() => void openDetail(row)} onEdit={() => openForm("edit", row)} onDelete={() => setDeleteRow(row)} /></td></tr>)}</tbody></table>
-        {!filtered.length && <div className="empty-state"><span><Search size={19} /></span><b>{loading ? "Memuat data..." : "Data tidak ditemukan"}</b><p>{loading ? "Mengambil data dari database." : "Coba kata kunci lain atau tambahkan data baru."}</p></div>}</div>
+        {!filtered.length && <div className="empty-state"><span><Search size={19} /></span><b>{loading ? "Memuat data..." : "Data tidak ditemukan"}</b><p>{loading ? "Mengambil data dari database." : page === "pembayaran" ? "Pembayaran akan muncul otomatis setelah pesanan dibuat." : page === "pemasukan" ? "Pemasukan akan muncul otomatis setelah pembayaran pesanan dilunasi." : "Coba kata kunci lain atau tambahkan data baru."}</p></div>}</div>
       <div className="pagination"><span>Menampilkan {totalCount ? (effectivePage - 1) * pageSize + 1 : 0}–{Math.min(effectivePage * pageSize, totalCount)} dari {totalCount} data</span><div className="pagination-controls"><button aria-label="Halaman sebelumnya" disabled={effectivePage <= 1} onClick={() => setCurrentPage(effectivePage - 1)}><ChevronLeft size={15} /></button><PageJump key={effectivePage} page={effectivePage} pageCount={pageCount} onPageChange={setCurrentPage} /><button aria-label="Halaman berikutnya" disabled={effectivePage >= pageCount} onClick={() => setCurrentPage(effectivePage + 1)}><ChevronRight size={15} /></button></div></div>
     </div>
     {modal && <Modal title={`${modal.type === "add" ? "Tambah" : modal.type === "edit" ? "Edit" : "Detail"} ${config.title.replace("Data ", "")}`} detail={modal.type === "detail"} onClose={() => setModal(null)} onSave={save}>
