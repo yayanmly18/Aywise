@@ -1755,18 +1755,28 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .fuzzy-bars i.membership-low { background: #c99c5b; }
 .fuzzy-bars i.membership-medium { background: #829bc3; }
 .fuzzy-bars i.membership-high { background: #76998b; }
+.recommendation-inference .fuzzy-bars i.membership-low { background: linear-gradient(90deg, #55b9ee, #a3e8ff); }
+.recommendation-inference .fuzzy-bars i.membership-medium { background: linear-gradient(90deg, #e9ab45, #ffd27a); }
+.recommendation-inference .fuzzy-bars i.membership-high { background: linear-gradient(90deg, #f08345, #ff535e); box-shadow: 0 0 8px rgba(255,83,94,.35); }
 .analysis-grid.lower-analysis { grid-template-columns: minmax(0, 1fr); }
 .analysis-grid.lower-analysis > .recommendation-card { grid-column: 1 / -1; }
-.recommendation-card.analyzed { --result-accent: #829bc3; display: grid; grid-template-columns: 132px minmax(0, 1fr); grid-template-areas: "score kicker" "score title" "score copy" "score note"; align-content: center; align-items: center; gap: 4px 20px; padding: 24px 28px; border: 1px solid rgba(130,155,195,.2); border-left: 4px solid var(--result-accent); border-radius: 17px; background: linear-gradient(115deg, #292a2d, #373a40); box-shadow: 0 12px 26px rgba(30,32,36,.12); text-align: left; }
-.recommendation-card.analyzed.low { --result-accent: #dfcf91; }
+.recommendation-card.analyzed { --result-accent: #829bc3; display: grid; grid-template-columns: 132px minmax(0, 1fr); grid-template-areas: "score kicker" "score title" "score copy" "score alert" "score note"; align-content: center; align-items: center; gap: 4px 20px; padding: 24px 28px; border: 1px solid rgba(130,155,195,.2); border-left: 4px solid var(--result-accent); border-radius: 17px; background: linear-gradient(115deg, #292a2d, #373a40); box-shadow: 0 12px 26px rgba(30,32,36,.12); text-align: left; }
+.recommendation-card.analyzed.low { --result-accent: #8bdcff; border-color: rgba(139,220,255,.3); background: linear-gradient(115deg, #233642, #30363c); }
 .recommendation-card.analyzed.medium { --result-accent: #829bc3; }
-.recommendation-card.analyzed.high { --result-accent: #8fb9a2; }
+.recommendation-card.analyzed.high { --result-accent: #ff625f; border-color: rgba(255,98,95,.4); background: linear-gradient(115deg, #3d2426, #373237); }
 .recommendation-card.analyzed .score-ring { grid-area: score; width: 104px; height: 104px; margin: 0 auto; background: conic-gradient(var(--result-accent) 0 var(--score-progress), rgba(255,255,255,.14) var(--score-progress) 100%); }
+.recommendation-card.analyzed.low .score-ring { filter: drop-shadow(0 0 10px rgba(85,196,255,.3)); }
+.recommendation-card.analyzed.high .score-ring { filter: drop-shadow(0 0 12px rgba(255,76,65,.42)); }
 .recommendation-card.analyzed .score-ring:after { background: #303237; }
 .recommendation-card.analyzed > p:not(.rec-text) { grid-area: kicker; align-self: end; margin: 0; color: var(--result-accent); font-size: 10px; font-weight: 800; letter-spacing: .1em; }
 .recommendation-card.analyzed h2 { grid-area: title; margin: 2px 0; color: #f5f6f8; font-size: 20px; }
 .recommendation-card.analyzed .rec-text { grid-area: copy; max-width: 680px; margin: 0; color: #d4d7dc; font-size: 13px; line-height: 1.65; }
 .recommendation-card.analyzed .rec-note { grid-area: note; width: fit-content; max-width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.055); color: #bfc4cd; font-size: 10px; }
+.recommendation-alert { grid-area: alert; display: flex; align-items: flex-start; gap: 10px; max-width: 680px; padding: 11px 13px; border: 1px solid rgba(255,155,114,.32); border-radius: 11px; background: rgba(177,65,43,.2); color: #ffe0d3; text-align: left; }
+.recommendation-alert > i { flex: 0 0 auto; margin-top: 1px; color: #ffb397; font-size: 18px; line-height: 1; }
+.recommendation-alert div { display: grid; gap: 3px; }
+.recommendation-alert b { color: #ffb397; font-size: 12px; }
+.recommendation-alert div span { font-size: 11px; line-height: 1.45; }
 .dark-mode .analysis-period-heading { border-bottom-color: #3c4048; }
 .dark-mode .analysis-period-heading .eyebrow { color: #aebbd0; }
 .dark-mode .analysis-period-select { background: #292c32; border-color: #4a4e56; }
@@ -1791,7 +1801,7 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
   .analysis-period-metrics { grid-template-columns: minmax(0, 1fr); }
   .analysis-period-metrics > div { min-height: 0; }
   .fuzzy-bars > div { grid-template-columns: 105px minmax(40px, 1fr) 32px; gap: 7px; font-size: 10px; }
-  .recommendation-card.analyzed { grid-template-columns: minmax(0, 1fr); grid-template-areas: "score" "kicker" "title" "copy" "note"; text-align: center; }
+  .recommendation-card.analyzed { grid-template-columns: minmax(0, 1fr); grid-template-areas: "score" "kicker" "title" "copy" "alert" "note"; text-align: center; }
   .recommendation-card.analyzed .score-ring { margin: 0 auto 8px; }
   .recommendation-card.analyzed .rec-text, .recommendation-card.analyzed .rec-note { margin-left: auto; margin-right: auto; }
 }
@@ -2681,7 +2691,7 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
   .fuzzy-bars > div > span { min-width: 0; overflow-wrap: anywhere; }
   .recommendation-card.analyzed {
     grid-template-columns: 72px minmax(0, 1fr);
-    grid-template-areas: "score kicker" "score title" "copy copy" "note note";
+    grid-template-areas: "score kicker" "score title" "copy copy" "alert alert" "note note";
     align-items: center;
     gap: 8px 12px;
     padding: 17px;

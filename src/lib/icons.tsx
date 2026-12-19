@@ -20,6 +20,7 @@ function icon(lineName: string, fillName = lineName.replace(/-line$/, "-fill")):
 }
 
 export const Activity = icon("pulse-line");
+export const AlertCircle = icon("error-warning-line");
 export const ArrowDownRight = icon("arrow-down-right-line");
 export const ArrowUpRight = icon("arrow-up-right-line");
 export const BarChart3 = icon("bar-chart-box-line");
