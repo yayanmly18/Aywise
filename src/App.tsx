@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { apiRequest } from "./lib/api";
+import { apiRequest, clearAuthToken, getAuthToken, saveAuthToken } from "./lib/api";
 import {
   Activity,
   AlertCircle,
@@ -964,15 +964,16 @@ function AnalysisPage() {
   </>;
 }
 // Form masuk yang meneruskan kredensial ke proses autentikasi aplikasi.
-function Login({ onLogin }: { onLogin: (email: string, password: string) => Promise<void> }) {
+function Login({ onLogin }: { onLogin: (email: string, password: string, rememberMe: boolean) => Promise<void> }) {
   const [show, setShow] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setError(""); setSubmitting(true);
-    try { await onLogin(email, password); } catch (failure) { setError(failure instanceof Error ? failure.message : "Gagal masuk. Coba lagi."); }
+    try { await onLogin(email, password, rememberMe); } catch (failure) { setError(failure instanceof Error ? failure.message : "Gagal masuk. Coba lagi."); }
     finally { setSubmitting(false); }
   };
   return <div className="login-page">
@@ -1018,7 +1019,7 @@ function Login({ onLogin }: { onLogin: (email: string, password: string) => Prom
         <path d="M92 350H631" stroke="#f0d6a8" strokeOpacity=".4" strokeWidth="2" />
       </svg></div><div className="brand-message"><h1>Kelola usaha jahit<br />lebih mudah dan terarah.</h1><p>Dari pesanan hingga analisis usaha, semuanya dalam satu sistem.</p></div>
     </div>
-    <div className="login-form-panel"><div className="mobile-brand"><div className="brand-mark dark"><BrandSymbol size={22} /><span>AYWISE</span></div></div><form onSubmit={submit}><p className="eyebrow">SELAMAT DATANG</p><h2>Masuk ke AYWISE</h2><p>Sistem Informasi Manajemen Usaha Jahit</p><label><span>Email</span><div className="login-input"><UserRound size={18} /><input type="email" autoComplete="username" placeholder="Email pemilik usaha" value={email} onChange={(event) => setEmail(event.target.value)} required /></div></label><label><span>Password</span><div className="login-input"><LockKeyhole size={18} /><input type={show ? "text" : "password"} autoComplete="current-password" placeholder="Masukkan password" value={password} onChange={(event) => setPassword(event.target.value)} required /><button type="button" aria-label={show ? "Sembunyikan password" : "Tampilkan password"} onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>{error && <p className="login-error" role="alert">{error}</p>}<button className="login-button" disabled={submitting}>{submitting ? "Memeriksa akun..." : "Masuk ke Dashboard"} {!submitting && <ChevronRight size={18} />}</button></form><p className="copyright">© 2025 AYWISE • AYA Tailor</p></div>
+    <div className="login-form-panel"><div className="mobile-brand"><div className="brand-mark dark"><BrandSymbol size={22} /><span>AYWISE</span></div></div><form onSubmit={submit}><p className="eyebrow">SELAMAT DATANG</p><h2>Masuk ke AYWISE</h2><p>Sistem Informasi Manajemen Usaha Jahit</p><label><span>Email</span><div className="login-input"><UserRound size={18} /><input type="email" autoComplete="username" placeholder="Email pemilik usaha" value={email} onChange={(event) => setEmail(event.target.value)} required /></div></label><label><span>Password</span><div className="login-input"><LockKeyhole size={18} /><input type={show ? "text" : "password"} autoComplete="current-password" placeholder="Masukkan password" value={password} onChange={(event) => setPassword(event.target.value)} required /><button type="button" aria-label={show ? "Sembunyikan password" : "Tampilkan password"} onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label><div className="login-options"><label><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} /><span>Ingat saya</span></label></div>{error && <p className="login-error" role="alert">{error}</p>}<button className="login-button" disabled={submitting}>{submitting ? "Memeriksa akun..." : "Masuk ke Dashboard"} {!submitting && <ChevronRight size={18} />}</button></form><p className="copyright">© 2025 AYWISE • AYA Tailor</p></div>
   </div>;
 }
 
@@ -1067,8 +1068,8 @@ export default function App() {
   };
   useEffect(() => { window.localStorage.setItem("aywise-theme", darkMode ? "dark" : "light"); }, [darkMode]);
   useEffect(() => {
-    if (!window.sessionStorage.getItem("aywise-api-token")) { setAuthReady(true); return; }
-    apiRequest<{ data: { id: number; name: string; email: string } }>("/me").then((response) => { setUser(response.data); setLoggedIn(true); }).catch(() => window.sessionStorage.removeItem("aywise-api-token")).finally(() => setAuthReady(true));
+    if (!getAuthToken()) { setAuthReady(true); return; }
+    apiRequest<{ data: { id: number; name: string; email: string } }>("/me").then((response) => { setUser(response.data); setLoggedIn(true); }).catch(() => clearAuthToken()).finally(() => setAuthReady(true));
   }, []);
   useEffect(() => {
     if (!loggedIn || !pageLoading) return;
@@ -1076,15 +1077,15 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [loggedIn, pageLoading, page]);
   if (!authReady) return <div className="auth-startup" aria-label="Memeriksa sesi"><BrandSymbol size={30} /><span>AYWISE</span></div>;
-  if (!loggedIn) return <Login onLogin={async (email, password) => {
+  if (!loggedIn) return <Login onLogin={async (email, password, rememberMe) => {
     const result = await apiRequest<{ data: { token: string; user: { id: number; name: string; email: string } } }>("/login", { method: "POST", body: JSON.stringify({ email, password }) });
-    window.sessionStorage.setItem("aywise-api-token", result.data.token);
+    saveAuthToken(result.data.token, rememberMe);
     setUser(result.data.user);
     setPageLoading(true); setLoggedIn(true);
   }} />;
   const logout = async () => {
     try { await apiRequest("/logout", { method: "POST" }); } catch { /* The local session still needs to be cleared. */ }
-    window.sessionStorage.removeItem("aywise-api-token"); setUser(null); setLoggedIn(false);
+    clearAuthToken(); setUser(null); setLoggedIn(false);
   };
   const navigate = (key: PageKey) => { if (key !== page) setPage(key); setSidebarOpen(false); };
   return <div className={`app-shell${sidebarExpanded ? " sidebar-expanded" : ""}${darkMode ? " dark-mode" : ""}`}>

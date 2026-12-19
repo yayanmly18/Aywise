@@ -5,6 +5,23 @@ const API_BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api/v1"
 type ApiOptions = Omit<RequestInit, "headers"> & { headers?: Record<string, string> };
 // Menyatukan GET identik yang masih berjalan agar tidak mengirim permintaan ganda.
 const pendingGetRequests = new Map<string, Promise<unknown>>();
+const AUTH_TOKEN_KEY = "aywise-api-token";
+
+// Token sesi biasa tersimpan sampai tab browser ditutup; sesi ingat saya disimpan lintas pembukaan browser.
+export function getAuthToken(): string | null {
+  return window.localStorage.getItem(AUTH_TOKEN_KEY) || window.sessionStorage.getItem(AUTH_TOKEN_KEY);
+}
+
+export function saveAuthToken(token: string, rememberMe: boolean): void {
+  window.localStorage.removeItem(AUTH_TOKEN_KEY);
+  window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  (rememberMe ? window.localStorage : window.sessionStorage).setItem(AUTH_TOKEN_KEY, token);
+}
+
+export function clearAuthToken(): void {
+  window.localStorage.removeItem(AUTH_TOKEN_KEY);
+  window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
+}
 
 // Mengirim request, memasang header autentikasi, dan mengubah error API menjadi pesan.
 async function sendRequest<T>(url: string, token: string | null, options: ApiOptions): Promise<T> {
@@ -28,7 +45,7 @@ async function sendRequest<T>(url: string, token: string | null, options: ApiOpt
 
 // Fungsi akses API yang dipakai halaman frontend; GET yang sama memakai request aktif.
 export function apiRequest<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
-  const token = window.sessionStorage.getItem("aywise-api-token");
+  const token = getAuthToken();
   const url = `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
   const method = (options.method || "GET").toUpperCase();
   if (method !== "GET") return sendRequest<T>(url, token, options);
