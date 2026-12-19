@@ -486,6 +486,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .sidebar nav button.active { color: #292a2d; background: #f7f7f8; box-shadow: none; }
 .sidebar nav button.active svg { color: #292a2d; }
 .sidebar nav button.active > i:last-child { display: none; }
+.sidebar nav button.active { box-shadow: none !important; }
+.sidebar nav button.active > i:last-child { display: none !important; }
 .sidebar-bottom { border-top: 0; padding-top: 10px; display: flex; flex-direction: column; gap: 7px; }
 .sidebar-bottom > button { flex: none; }
 .main-shell { margin: 0 0 0 88px; min-height: calc(100vh - 56px); overflow: hidden; border-radius: 34px; background: #f5f4f5; box-shadow: 0 20px 60px rgba(30,31,34,.1); }
@@ -1808,6 +1810,7 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .sidebar-bottom > button.logout-button { color: #fff; background: #dc2626; box-shadow: 0 3px 10px rgba(220, 38, 38, .24); }
 .sidebar-bottom > button.logout-button:hover { color: #fff; background: #b91c1c; box-shadow: 0 4px 14px rgba(220, 38, 38, .36); }
 .sidebar-bottom > button.logout-button:focus-visible { outline: 2px solid #fecaca; outline-offset: 2px; }
+.sidebar nav button.active > i:last-child { display: none; }
 .dark-mode .dashboard-month { background: #303640; border-color: #687587; color: #c3dccf; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
 .dark-mode .dashboard-month span { color: #fff; }
 .dark-mode .dashboard-month svg { color: #c3dccf; }
@@ -3275,7 +3278,13 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 .dashboard-recommendation-result small { margin-left: 3px; color: #7a7e86; font: 500 10px "DM Sans", sans-serif; }
 .dashboard-recommendation-link { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 12px; border: 1px solid #d7dbe1; border-radius: 11px; background: #fff; color: #475f87; font: 600 12px "DM Sans", sans-serif; cursor: pointer; white-space: nowrap; }
 .dashboard-recommendation-link:hover { border-color: #aab8ce; background: #f7f8fa; }
+.dashboard-recommendation.high .dashboard-recommendation-content h2, .dashboard-recommendation.high .dashboard-recommendation-result strong { color: #ff8b82; }
+.dashboard-recommendation.medium .dashboard-recommendation-content h2, .dashboard-recommendation.medium .dashboard-recommendation-result strong { color: #a9bddf; }
+.dashboard-recommendation.low .dashboard-recommendation-content h2, .dashboard-recommendation.low .dashboard-recommendation-result strong { color: #9fd7ba; }
 .dark-mode .dashboard-recommendation { border-color: #3e3d44; background: linear-gradient(110deg, #29282e, #24272d); }
+.dark-mode .dashboard-recommendation.high { border-color: rgba(255,98,95,.42); background: linear-gradient(110deg, #3d2426, #302a30); }
+.dark-mode .dashboard-recommendation.medium { border-color: rgba(130,155,195,.3); }
+.dark-mode .dashboard-recommendation.low { border-color: rgba(118,153,139,.34); background: linear-gradient(110deg, #24352f, #252b2b); }
 .dark-mode .dashboard-recommendation-link { border-color: #4a4951; background: #302f36; color: #d0d8e8; }
 .dark-mode .dashboard-recommendation-content h2, .dark-mode .dashboard-recommendation-result strong { color: #f0eff2; }
 .dark-mode .dashboard-recommendation-content .eyebrow, .dark-mode .dashboard-recommendation-content > p:last-child, .dark-mode .dashboard-recommendation-result > span, .dark-mode .dashboard-recommendation-result small { color: #b4b3bc; }
@@ -3335,6 +3344,21 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
   background: linear-gradient(110deg, #f4f8f0, #edf5e9);
 }
 .app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation-link { color: #3f7046; border-color: #d1dfcb; background: #fbfdf9; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.high { border-color: #efcfcb; background: linear-gradient(110deg, #fff6f5, #fffafa); }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.high .dashboard-recommendation-content h2,
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.high .dashboard-recommendation-result strong { color: #a63f39; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.high .dashboard-recommendation-result { border-color: #edd3d0; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.high .dashboard-recommendation-link { color: #a63f39; border-color: #e8c3bf; background: #fffafa; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.medium { border-color: #dce4f0; background: linear-gradient(110deg, #f6f8fc, #fbfcfe); }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.medium .dashboard-recommendation-content h2,
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.medium .dashboard-recommendation-result strong { color: #53698d; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.medium .dashboard-recommendation-result { border-color: #dce4f0; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.medium .dashboard-recommendation-link { color: #53698d; border-color: #d4ddec; background: #fff; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.low { border-color: #dce8d6; background: linear-gradient(110deg, #f4f8f0, #edf5e9); }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.low .dashboard-recommendation-content h2,
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.low .dashboard-recommendation-result strong { color: #456f43; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.low .dashboard-recommendation-result { border-color: #d4e1ce; }
+.app-shell:not(.dark-mode) .dashboard-page .dashboard-recommendation.low .dashboard-recommendation-link { color: #3f7046; border-color: #d1dfcb; background: #fbfdf9; }
 .app-shell:not(.dark-mode) .dashboard-page .status-panel .donut:after { background: #fafcf8; }
 .app-shell:not(.dark-mode) .dashboard-page .dashboard-grid.lower th { background: rgba(238, 245, 234, .72); border-bottom-color: #e1e9dc; }
 .app-shell:not(.dark-mode) .dashboard-page .dashboard-grid.lower td { border-bottom-color: #e8eee4; }
