@@ -100,6 +100,19 @@ Atur `FRONTEND_URL` pada `backend/.env` agar mencakup origin tempat frontend dib
 - Ekspor laporan menggunakan periode bulan yang sedang dipilih.
 - Analisis rekomendasi menggunakan metode Fuzzy Mamdani dengan input total unit pakaian dari seluruh rincian pesanan dan total pendapatan bulanan. Beberapa pesanan dari pelanggan yang sama ikut dijumlahkan berdasarkan kuantitas tiap rincian, bukan dihitung sebagai satu baris pesanan. Parameter input mengikuti draft penelitian: jumlah pesanan 60, 100, dan 150 unit; pendapatan Rp1.000.000, Rp2.600.000, dan Rp4.000.000. Proses rekomendasi menerapkan implikasi MIN, agregasi MAX, dan defuzzifikasi Centroid, lalu memetakan kategori ke rekomendasi pada draft penelitian; hasilnya menjadi bahan pertimbangan pemilik usaha.
 
+## Pengujian Black Box
+
+Pengujian dilakukan melalui HTTP ke API Laravel dengan akun dan data sementara. **40 pemeriksaan lulus**, mencakup:
+
+- Login berhasil, kredensial salah ditolak, profil terbaca, logout berhasil, dan token tidak berlaku setelah logout.
+- CRUD pelanggan, ukuran, layanan, pemasukan, dan pengeluaran.
+- Pembuatan dan pembacaan pesanan beserta detail serta pembayaran awal; perubahan status pengerjaan; validasi pengambilan sebelum pesanan selesai dan lunas; pengambilan setelah pembayaran lunas.
+- Pembayaran: daftar/baca, perubahan status, penghapusan, dan pembuatan pembayaran awal otomatis saat pesanan dibuat; pemasukan otomatis tercatat setelah pembayaran berstatus **Lunas**.
+- Data dashboard/laporan bulanan, analisis periode, dan opsi formulir.
+- Detail pesanan yang dibaca memuat kode label untuk pratinjau.
+
+Dialog cetak browser dan printer fisik belum diuji otomatis. Pemeriksaan label pada pengujian ini memastikan data untuk pratinjau tersedia; pencetakan perlu dicoba melalui browser dan perangkat printer yang digunakan. Data dan akun sementara pengujian sudah dibersihkan.
+
 ## Struktur proyek
 
 ```text
