@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Expense;
 use App\Models\FuzzyAnalysis;
 use App\Models\Income;
-use App\Models\Order;
 use App\Models\OrderDetail;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -43,30 +42,10 @@ class AnalysisController extends Controller
             ]]);
         }
 
-        // Derive each input range from recorded monthly history up to the
-        // selected period, so later periods do not affect earlier analyses.
-        $orderHistory = [];
-        foreach (Order::whereDate('order_date', '<=', $end)->withSum('details', 'quantity')->get(['id', 'order_date']) as $order) {
-            $key = Carbon::parse($order->order_date)->format('Y-m');
-            $orderHistory[$key] = ($orderHistory[$key] ?? 0) + (int) ($order->details_sum_quantity ?? 0);
-        }
-        $revenueHistory = [];
-        foreach (Income::where('user_id', $userId)->whereDate('income_date', '<=', $end)->get(['income_date', 'amount']) as $income) {
-            $key = Carbon::parse($income->income_date)->format('Y-m');
-            $revenueHistory[$key] = ($revenueHistory[$key] ?? 0) + (float) $income->amount;
-        }
-        $historyKeys = array_unique([...array_keys($orderHistory), ...array_keys($revenueHistory), $month]);
-        sort($historyKeys);
-        $historyStart = Carbon::createFromFormat('Y-m', $historyKeys[0])->startOfMonth();
-        $orderHistoryValues = [];
-        $revenueHistoryValues = [];
-        for ($historyMonth = $historyStart->copy(); $historyMonth <= $start; $historyMonth->addMonth()) {
-            $key = $historyMonth->format('Y-m');
-            $orderHistoryValues[] = (float) ($orderHistory[$key] ?? 0);
-            $revenueHistoryValues[] = (float) ($revenueHistory[$key] ?? 0);
-        }
-        $orderParameters = $this->historicalParameters($orderHistoryValues, 1.0);
-        $revenueParameters = $this->historicalParameters($revenueHistoryValues, 1.0);
+        // Fixed parameters from the approved research draft (Table 3.4).
+        // Keeping these stable makes monthly scores comparable.
+        $orderParameters = [60.0, 100.0, 150.0];
+        $revenueParameters = [1_000_000.0, 2_600_000.0, 4_000_000.0];
         $orderMembership = $this->memberships((float) $orders, ...$orderParameters);
         $revenueMembership = $this->memberships($revenue, ...$revenueParameters);
         $rules = [
@@ -88,10 +67,11 @@ class AnalysisController extends Controller
         $resultMembership = $this->outputMemberships($score);
         $categoryKey = array_keys($resultMembership, max($resultMembership), true)[0];
         $category = ['low' => 'Rendah', 'medium' => 'Sedang', 'high' => 'Tinggi'][$categoryKey];
+        // Recommendation mapping from the research draft (Table 3.10).
         $recommendation = match ($category) {
-            'Rendah' => 'Pertahankan kondisi usaha dan lakukan pemantauan secara berkala.',
-            'Sedang' => 'Evaluasi harga dan biaya operasional untuk meningkatkan kinerja usaha.',
-            'Tinggi' => 'Tingkatkan promosi dan kapasitas pelayanan untuk mendukung perkembangan usaha.',
+            'Rendah' => 'Mempertahankan kualitas jahitan dan menyelesaikan pesanan tepat waktu.',
+            'Sedang' => 'Mengevaluasi harga jahit sesuai tingkat kesulitan pekerjaan, menjaga kualitas pelayanan, dan memperhatikan ketepatan waktu penyelesaian pesanan.',
+            'Tinggi' => 'Meningkatkan promosi, mempertahankan kualitas jahitan, menjaga kepuasan pelanggan, serta mengatur jadwal pengerjaan pesanan.',
         };
 
         $analysis = FuzzyAnalysis::updateOrCreate(
@@ -125,22 +105,6 @@ class AnalysisController extends Controller
     }
 
     /** @return array{0: float, 1: float, 2: float} */
-    // Menentukan parameter fuzzy dari rentang data historis.
-    private function historicalParameters(array $values, float $minimumSpread): array
-    {
-        if ($values === []) $values = [0.0];
-        $low = min($values);
-        $middle = array_sum($values) / count($values);
-        $high = max($values);
-        if ($high <= $low) {
-            $spread = max(abs($high) * 0.01, $minimumSpread);
-            $low = max(0.0, $low - $spread);
-            $high += $spread;
-        }
-
-        return [$low, $middle, $high];
-    }
-
     // Mengubah hasil agregasi fuzzy menjadi nilai tegas.
     private function centroid(array $activation): float
     {
