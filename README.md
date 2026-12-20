@@ -102,16 +102,24 @@ Atur `FRONTEND_URL` pada `backend/.env` agar mencakup origin tempat frontend dib
 
 ## Pengujian Black Box
 
-Pengujian dilakukan melalui HTTP ke API Laravel dengan akun dan data sementara. **40 pemeriksaan lulus**, mencakup:
+Pengujian dilakukan melalui HTTP ke API Laravel menggunakan akun dan data sementara. **40 pemeriksaan lulus.**
 
-- Login berhasil, kredensial salah ditolak, profil terbaca, logout berhasil, dan token tidak berlaku setelah logout.
-- CRUD pelanggan, ukuran, layanan, pemasukan, dan pengeluaran.
-- Pembuatan dan pembacaan pesanan beserta detail serta pembayaran awal; perubahan status pengerjaan; validasi pengambilan sebelum pesanan selesai dan lunas; pengambilan setelah pembayaran lunas.
-- Pembayaran: daftar/baca, perubahan status, penghapusan, dan pembuatan pembayaran awal otomatis saat pesanan dibuat; pemasukan otomatis tercatat setelah pembayaran berstatus **Lunas**.
-- Data dashboard/laporan bulanan, analisis periode, dan opsi formulir.
-- Detail pesanan yang dibaca memuat kode label untuk pratinjau.
+| Fitur | Pemeriksaan | Hasil |
+|---|---|---|
+| Login dan sesi | Login valid/tidak valid, baca profil, logout, dan token setelah logout | Lulus |
+| Pelanggan | Create, read, update, delete | Lulus |
+| Ukuran | Create, read, update, delete | Lulus |
+| Layanan | Create, read, update, delete | Lulus |
+| Pesanan | Buat/baca pesanan dan detail, ubah status, validasi pengambilan sebelum selesai dan lunas | Lulus |
+| Pembayaran | Pembayaran awal otomatis, daftar/baca, ubah status, hapus; pemasukan otomatis saat lunas | Lulus |
+| Pemasukan | Create, read, update, delete | Lulus |
+| Pengeluaran | Create, read, update, delete | Lulus |
+| Dashboard dan laporan | Ambil ringkasan transaksi untuk periode bulanan | Lulus |
+| Analisis | Ambil hasil analisis untuk periode yang berisi transaksi | Lulus |
+| Pratinjau label | Detail pesanan menyediakan kode label | Lulus |
+| Cetak label | Dialog browser dan printer fisik | Belum diuji otomatis |
 
-Dialog cetak browser dan printer fisik belum diuji otomatis. Pemeriksaan label pada pengujian ini memastikan data untuk pratinjau tersedia; pencetakan perlu dicoba melalui browser dan perangkat printer yang digunakan. Data dan akun sementara pengujian sudah dibersihkan.
+Akun dan data sementara pengujian sudah dibersihkan. Pencetakan perlu dicoba melalui browser dan perangkat printer yang digunakan.
 
 ## Struktur proyek
 
