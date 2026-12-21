@@ -28,6 +28,38 @@ Pencetakan dari HP mengikuti dukungan browser, sistem operasi, dan printer. Di i
 - Backend: Laravel 12, PHP 8.2+, Laravel Sanctum, dan MySQL/MariaDB.
 - Komunikasi frontend dan backend menggunakan REST API JSON.
 
+## Implementasi Sistem
+
+### b. Implementasi Frontend
+
+Antarmuka AYWISE Tailor dibangun menggunakan React 19 dan TypeScript. React menyusun halaman dan komponen interaktif, sementara TypeScript membantu memberi tipe pada kode aplikasi. Vite digunakan untuk menjalankan server pengembangan dan membuat build frontend. Tailwind CSS 4 diintegrasikan melalui plugin Vite; gaya antarmuka juga dilengkapi CSS proyek pada `src/index.css`.
+
+Komponen dan alur utama halaman berada di `src/App.tsx`. Kode komunikasi API berada di `src/lib/api.ts`, sedangkan ikon digunakan melalui komponen di `src/lib/icons.tsx`.
+
+### c. Implementasi Backend
+
+Backend dibangun menggunakan Laravel 12 dan PHP 8.2 atau lebih baru. Rute versi pertama didefinisikan di `backend/routes/api.php` dengan prefix `/api/v1`. API menyediakan autentikasi, ringkasan dashboard, analisis, opsi formulir, serta operasi data pelanggan, ukuran, layanan, pesanan, pembayaran, pemasukan, dan pengeluaran.
+
+Controller pada `backend/app/Http/Controllers/Api` menerima request, menjalankan validasi dan aturan proses, lalu mengembalikan response JSON. Sebagian besar response data memakai pembungkus `data`; Laravel mengembalikan error validasi dengan status HTTP yang sesuai. Model Eloquent pada `backend/app/Models` mewakili entitas dan relasi yang digunakan aplikasi.
+
+Validasi dilakukan di controller sebelum data dibuat atau diperbarui, termasuk pemeriksaan tipe, nilai minimum, format tanggal, status yang diperbolehkan, serta keberadaan relasi. Endpoint login dibatasi dengan throttle. Endpoint lainnya dilindungi Laravel Sanctum dan memerlukan bearer token; data transaksi dibatasi berdasarkan akun pengguna yang sedang login. Laravel terhubung ke MySQL atau MariaDB melalui konfigurasi koneksi pada `backend/.env`, dan skema dikelola melalui migrasi.
+
+### d. Integrasi Frontend dan Backend
+
+Frontend mengirim dan menerima JSON melalui Fetch API. URL dasar API dapat diatur menggunakan `VITE_API_URL` dan secara bawaan menunjuk ke `http://127.0.0.1:8000/api/v1`. Modul `src/lib/api.ts` menangani header JSON, bearer token, parsing response, dan pesan error. Request GET yang sama dan masih berlangsung dapat menggunakan request aktif yang sama.
+
+Saat pengguna login, token disimpan di `sessionStorage` atau `localStorage` sesuai pilihan ingat saya. Token dikirim pada request yang memerlukan autentikasi, lalu dihapus ketika logout. Backend memeriksa token melalui middleware Sanctum sebelum menjalankan endpoint terlindungi.
+
+### e. Implementasi Fitur Sistem
+
+Fitur yang dibangun mencakup dashboard dan ringkasan keuangan, pengelolaan pelanggan dan ukuran, layanan jahit, pesanan beserta beberapa detail pakaian, pembayaran, pemasukan dan pengeluaran, laporan bulanan, serta cetak label pesanan. Sistem juga menyediakan pencarian, filter, navigasi data, dan analisis rekomendasi bulanan.
+
+Analisis menggunakan metode Fuzzy Mamdani dengan jumlah unit pakaian dan pendapatan bulanan sebagai input. Controller menerapkan implikasi MIN, agregasi MAX, dan defuzzifikasi Centroid, kemudian mengirim skor, kategori, rekomendasi, parameter, serta derajat keanggotaan ke frontend. Parameter jumlah unit yang digunakan implementasi saat ini adalah 80, 100, dan 300; parameter pendapatan adalah Rp1.000.000, Rp2.600.000, dan Rp4.000.000. Hasil analisis disimpan per pengguna dan periode.
+
+### f. Implementasi Tampilan Responsif
+
+Antarmuka menyediakan tema terang dan gelap, termasuk penyesuaian warna panel, teks, tabel, dan komponen status. Layout menyesuaikan lebar layar: navigasi dan konten dashboard ditata untuk desktop, sedangkan pada layar kecil beberapa bagian seperti navigasi, ringkasan, tabel, dan pemilih periode menggunakan susunan serta kontrol yang lebih sesuai untuk mobile. Gaya responsif diatur melalui media query dalam `src/index.css`.
+
 ## Menjalankan aplikasi
 
 Frontend dan backend dijalankan sebagai proses terpisah. Pastikan Node.js, npm, PHP, Composer, dan MySQL atau MariaDB tersedia.
@@ -98,7 +130,7 @@ Atur `FRONTEND_URL` pada `backend/.env` agar mencakup origin tempat frontend dib
 - Pesanan hanya dapat ditandai sudah diambil setelah pengerjaan selesai dan pembayaran lunas.
 - Ringkasan jumlah pesanan di Dashboard, Laporan, dan kartu status Data Pesanan menghitung total unit pada detail pakaian; tabel dan paginasi Data Pesanan tetap menghitung transaksi.
 - Ekspor laporan menggunakan periode bulan yang sedang dipilih.
-- Analisis rekomendasi menggunakan metode Fuzzy Mamdani dengan input total unit pakaian dari seluruh rincian pesanan dan total pendapatan bulanan. Beberapa pesanan dari pelanggan yang sama ikut dijumlahkan berdasarkan kuantitas tiap rincian, bukan dihitung sebagai satu baris pesanan. Parameter input mengikuti draft penelitian: jumlah pesanan 60, 100, dan 150 unit; pendapatan Rp1.000.000, Rp2.600.000, dan Rp4.000.000. Proses rekomendasi menerapkan implikasi MIN, agregasi MAX, dan defuzzifikasi Centroid, lalu memetakan kategori ke rekomendasi pada draft penelitian; hasilnya menjadi bahan pertimbangan pemilik usaha.
+- Analisis rekomendasi menggunakan metode Fuzzy Mamdani dengan input total unit pakaian dari seluruh rincian pesanan dan total pendapatan bulanan. Beberapa pesanan dari pelanggan yang sama ikut dijumlahkan berdasarkan kuantitas tiap rincian, bukan dihitung sebagai satu baris pesanan. Parameter jumlah unit pada implementasi saat ini adalah 80, 100, dan 300; pendapatan Rp1.000.000, Rp2.600.000, dan Rp4.000.000. Proses rekomendasi menerapkan implikasi MIN, agregasi MAX, dan defuzzifikasi Centroid, lalu memetakan kategori ke rekomendasi; hasilnya menjadi bahan pertimbangan pemilik usaha.
 
 ## Pengujian Black Box
 
