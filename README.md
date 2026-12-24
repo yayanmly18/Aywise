@@ -54,7 +54,7 @@ Saat pengguna login, token disimpan di `sessionStorage` atau `localStorage` sesu
 
 Fitur yang dibangun mencakup dashboard dan ringkasan keuangan, pengelolaan pelanggan dan ukuran, layanan jahit, pesanan beserta beberapa detail pakaian, pembayaran, pemasukan dan pengeluaran, laporan bulanan, serta cetak label pesanan. Sistem juga menyediakan pencarian, filter, navigasi data, dan analisis rekomendasi bulanan.
 
-Analisis menggunakan metode Fuzzy Mamdani dengan jumlah unit pakaian dan pendapatan bulanan sebagai input. Controller menerapkan implikasi MIN, agregasi MAX, dan defuzzifikasi Centroid, kemudian mengirim skor, kategori, rekomendasi, parameter, serta derajat keanggotaan ke frontend. Parameter jumlah unit yang digunakan implementasi saat ini adalah 80, 100, dan 300; parameter pendapatan adalah Rp1.000.000, Rp2.600.000, dan Rp4.000.000. Hasil analisis disimpan per pengguna dan periode.
+Analisis menggunakan metode Fuzzy Mamdani dengan total unit pakaian dari seluruh rincian pesanan dan pendapatan bulanan sebagai input. Kuantitas pada semua transaksi dalam periode terpilih dijumlahkan. Controller menerapkan implikasi MIN, agregasi MAX, dan defuzzifikasi Centroid, kemudian mengirim skor, kategori, rekomendasi, parameter, serta derajat keanggotaan ke frontend. Parameter jumlah unit adalah 80, 100, dan 300; parameter pendapatan adalah Rp1.000.000, Rp2.600.000, dan Rp4.000.000. Hasil analisis disimpan per pengguna dan periode.
 
 ### f. Implementasi Tampilan Responsif
 
@@ -130,7 +130,8 @@ Atur `FRONTEND_URL` pada `backend/.env` agar mencakup origin tempat frontend dib
 - Pesanan hanya dapat ditandai sudah diambil setelah pengerjaan selesai dan pembayaran lunas.
 - Ringkasan jumlah pesanan di Dashboard, Laporan, dan kartu status Data Pesanan menghitung total unit pada detail pakaian; tabel dan paginasi Data Pesanan tetap menghitung transaksi.
 - Ekspor laporan menggunakan periode bulan yang sedang dipilih.
-- Analisis rekomendasi menggunakan metode Fuzzy Mamdani dengan input total unit pakaian dari seluruh rincian pesanan dan total pendapatan bulanan. Beberapa pesanan dari pelanggan yang sama ikut dijumlahkan berdasarkan kuantitas tiap rincian, bukan dihitung sebagai satu baris pesanan. Parameter jumlah unit pada implementasi saat ini adalah 80, 100, dan 300; pendapatan Rp1.000.000, Rp2.600.000, dan Rp4.000.000. Proses rekomendasi menerapkan implikasi MIN, agregasi MAX, dan defuzzifikasi Centroid, lalu memetakan kategori ke rekomendasi; hasilnya menjadi bahan pertimbangan pemilik usaha.
+- Analisis rekomendasi menggunakan metode Fuzzy Mamdani dengan total kuantitas unit pakaian dari seluruh rincian pesanan dan total pendapatan bulanan sebagai input. Beberapa rincian dalam satu pesanan dan beberapa pesanan pelanggan yang sama semuanya ikut dijumlahkan sesuai kuantitasnya. Parameter jumlah unit adalah 80, 100, dan 300; pendapatan Rp1.000.000, Rp2.600.000, dan Rp4.000.000. Proses rekomendasi menerapkan implikasi MIN, agregasi MAX, dan defuzzifikasi Centroid, lalu memetakan kategori ke rekomendasi; hasilnya menjadi bahan pertimbangan pemilik usaha.
+- `DemoThreeMonthsSeeder` menyediakan data pembanding September–November 2026. September mengikuti contoh dokumen: 56 transaksi dan pendapatan Rp3.425.000; Oktober mengikuti total September–Oktober pada dokumen: 52 transaksi dan Rp2.870.000; November memakai data pembanding 68 transaksi dan Rp3.750.000.
 
 ## Pengujian Black Box
 

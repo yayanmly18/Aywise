@@ -2,10 +2,13 @@
 
 namespace Database\Seeders;
 
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Sample data aligned with the September 2026 calculation in PROGRES YAAYN.pdf.
+ * Re-running this seeder replaces only its own sample orders, incomes, and expenses.
+ */
 class DemoThreeMonthsSeeder extends Seeder
 {
     public function run(): void
@@ -16,20 +19,18 @@ class DemoThreeMonthsSeeder extends Seeder
         }
 
         $services = [
-            ['name' => 'Jahit Kemeja', 'price' => 125000],
-            ['name' => 'Jahit Celana', 'price' => 110000],
-            ['name' => 'Jahit Dress', 'price' => 250000],
-            ['name' => 'Permak Pakaian', 'price' => 35000],
+            ['Jahit Kemeja', 125000], ['Jahit Celana', 110000],
+            ['Jahit Dress', 250000], ['Permak Pakaian', 35000],
         ];
-
-        foreach ($services as $service) {
+        foreach ($services as [$name, $price]) {
             DB::table('services')->updateOrInsert(
-                ['service_name' => $service['name']],
-                ['description' => 'Data contoh AYWISE', 'default_price' => $service['price'], 'is_active' => true,
+                ['service_name' => $name],
+                ['description' => 'Data contoh AYWISE', 'default_price' => $price, 'is_active' => true,
                     'updated_at' => now(), 'created_at' => now()]
             );
         }
-        $serviceIds = DB::table('services')->whereIn('service_name', array_column($services, 'name'))->pluck('id', 'service_name');
+        $serviceIds = DB::table('services')->whereIn('service_name', array_column($services, 0))
+            ->pluck('id', 'service_name');
 
         $people = [
             ['Nadia Putri', '081234560101'], ['Budi Santoso', '081234560102'],
@@ -39,7 +40,6 @@ class DemoThreeMonthsSeeder extends Seeder
             ['Rizky Ramadhan', '081234560109'], ['Lina Oktaviani', '081234560110'],
             ['Dimas Saputra', '081234560111'], ['Ayu Wulandari', '081234560112'],
         ];
-
         foreach ($people as $index => [$name, $phone]) {
             DB::table('customers')->updateOrInsert(
                 ['customer_code' => 'DEMO-'.str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT)],
@@ -47,82 +47,95 @@ class DemoThreeMonthsSeeder extends Seeder
                     'notes' => 'Pelanggan data contoh', 'updated_at' => now(), 'created_at' => now()]
             );
         }
-        $customerIds = DB::table('customers')->where('customer_code', 'like', 'DEMO-%')->orderBy('id')->pluck('id')->all();
+        $customerIds = DB::table('customers')->where('customer_code', 'like', 'DEMO-%')
+            ->orderBy('id')->pluck('id')->all();
 
-        $today = CarbonImmutable::now('Asia/Bangkok')->startOfDay();
-        $start = $today->subMonths(2)->startOfMonth();
-        $orderCount = 0;
-        $expenseCount = 0;
-        $expenseLabels = ['Pembelian kain', 'Benang dan perlengkapan', 'Listrik dan air', 'Perawatan mesin'];
+        // Sept is the document's worked example. Oct follows the stated combined
+        // Sep-Oct totals (108 orders and Rp6,295,000); Nov is a distinct comparison.
+        $months = [
+            ['month' => '2026-09', 'orders' => 56, 'revenue' => 3425000, 'expense' => 180000],
+            ['month' => '2026-10', 'orders' => 52, 'revenue' => 2870000, 'expense' => 251000],
+            ['month' => '2026-11', 'orders' => 68, 'revenue' => 3750000, 'expense' => 290000],
+        ];
 
-        DB::transaction(function () use ($userId, $serviceIds, $customerIds, $today, $start, &$orderCount, &$expenseCount, $expenseLabels) {
-            for ($month = 0; $month < 3; $month++) {
-                $monthStart = $start->addMonths($month);
-                $daysInMonth = min($monthStart->daysInMonth, $today->day);
-                $ordersThisMonth = $month === 2 ? 12 : 14;
+        DB::transaction(function () use ($userId, $serviceIds, $customerIds, $months) {
+            foreach ($months as $monthData) {
+                $prefix = 'DEMO-REF-'.$monthData['month'].'-';
+                $oldOrderIds = DB::table('orders')->where('order_code', 'like', $prefix.'%')->pluck('id');
+                // Clear the earlier rolling demo seeder's records for these exact
+                // comparison months so they do not get added on top of this sample.
+                $legacyMonth = substr(str_replace('-', '', $monthData['month']), 2);
+                $legacyOrderIds = DB::table('orders')->where('order_code', 'like', 'DEMO-ORD-'.$legacyMonth.'-%')->pluck('id');
+                $oldOrderIds = $oldOrderIds->merge($legacyOrderIds)->unique();
+                if ($oldOrderIds->isNotEmpty()) {
+                    DB::table('incomes')->whereIn('order_id', $oldOrderIds)->delete();
+                    DB::table('payments')->whereIn('order_id', $oldOrderIds)->delete();
+                    DB::table('order_details')->whereIn('order_id', $oldOrderIds)->delete();
+                    DB::table('orders')->whereIn('id', $oldOrderIds)->delete();
+                }
+                DB::table('expenses')->where('user_id', $userId)
+                    ->where(function ($query) use ($monthData) {
+                        $query->where('description', 'like', '[DEMO REF '.$monthData['month'].']%')
+                            ->orWhere('description', 'like', '[DEMO] % '.$monthData['month']);
+                    })->delete();
 
-                for ($i = 1; $i <= $ordersThisMonth; $i++) {
-                    $day = 1 + (($i * 2 + $month * 3) % max(1, $daysInMonth));
-                    $orderDate = $monthStart->setDay(min($day, $daysInMonth));
-                    if ($orderDate->gt($today)) $orderDate = $today;
-                    $code = 'DEMO-ORD-'.$orderDate->format('ym').'-'.str_pad((string) $i, 3, '0', STR_PAD_LEFT);
-                    if (DB::table('orders')->where('order_code', $code)->exists()) continue;
+                // A separate worked-example seeder already inserted the exact
+                // September rows from the PDF. Keep those instead of duplicating them.
+                $hasWorkedSeptember = $monthData['month'] === '2026-09'
+                    && DB::table('orders')->where('order_code', 'like', 'SAMPLE-FUZZY-SEP26-%')->exists();
 
-                    $customerId = $customerIds[($orderCount + $i) % count($customerIds)];
-                    $serviceName = ['Jahit Kemeja', 'Jahit Celana', 'Jahit Dress', 'Permak Pakaian'][($i + $month) % 4];
-                    $serviceId = $serviceIds[$serviceName];
-                    $quantity = 1 + (($i + $month) % 3 === 0 ? 1 : 0);
-                    $unitPrice = (int) DB::table('services')->where('id', $serviceId)->value('default_price');
-                    $total = $unitPrice * $quantity;
-                    $dueDate = $orderDate->addDays(7 + ($i % 8));
-                    $paid = (($i + $month) % 4 !== 0);
-                    $status = $dueDate->lt($today) ? 'Selesai' : ((($i + $month) % 2) ? 'Diproses' : 'Menunggu');
-                    if ($dueDate->gte($today) && $status === 'Selesai') $status = 'Diproses';
+                $date = new \DateTimeImmutable($monthData['month'].'-01');
+                $daysInMonth = (int) $date->format('t');
+                $baseAmount = intdiv($monthData['revenue'], $monthData['orders']);
+                $remainder = $monthData['revenue'] % $monthData['orders'];
 
+                for ($i = 1; !$hasWorkedSeptember && $i <= $monthData['orders']; $i++) {
+                    $day = 1 + (($i * 5) % $daysInMonth);
+                    $orderDate = $date->setDate((int) $date->format('Y'), (int) $date->format('m'), $day);
+                    $dateText = $orderDate->format('Y-m-d');
+                    $code = $prefix.str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+                    $amount = $baseAmount + ($i <= $remainder ? 1 : 0);
+                    $serviceName = ['Jahit Kemeja', 'Jahit Celana', 'Jahit Dress', 'Permak Pakaian'][($i - 1) % 4];
                     $orderId = DB::table('orders')->insertGetId([
-                        'order_code' => $code, 'customer_id' => $customerId,
-                        'order_date' => $orderDate->toDateString(), 'due_date' => $dueDate->toDateString(),
-                        'total_amount' => $total, 'work_status' => $status, 'pickup_status' => 'Belum Diambil',
-                        'notes' => 'Pesanan data contoh', 'created_at' => $orderDate, 'updated_at' => $orderDate,
+                        'order_code' => $code,
+                        'customer_id' => $customerIds[($i - 1) % count($customerIds)],
+                        'order_date' => $dateText,
+                        'due_date' => $orderDate->modify('+10 days')->format('Y-m-d'),
+                        'total_amount' => $amount,
+                        // Trigger database memvalidasi pembayaran sebelum pesanan
+                        // dapat diubah menjadi sudah diambil; contoh dibiarkan menunggu.
+                        'work_status' => 'Selesai', 'pickup_status' => 'Belum Diambil',
+                        'notes' => 'Pesanan pembanding fuzzy September-November 2026',
+                        'created_at' => $dateText, 'updated_at' => $dateText,
                     ]);
                     DB::table('order_details')->insert([
-                        'order_id' => $orderId, 'service_id' => $serviceId, 'garment_name' => $serviceName,
-                        'quantity' => $quantity, 'unit_price' => $unitPrice, 'subtotal' => $total,
+                        'order_id' => $orderId, 'service_id' => $serviceIds[$serviceName],
+                        'garment_name' => $serviceName, 'quantity' => 1,
+                        'unit_price' => $amount, 'subtotal' => $amount,
                         'garment_label_code' => $code.'-01', 'notes' => null,
-                        'created_at' => $orderDate, 'updated_at' => $orderDate,
+                        'created_at' => $dateText, 'updated_at' => $dateText,
                     ]);
                     DB::table('payments')->insert([
-                        'order_id' => $orderId, 'amount' => $total,
-                        'payment_status' => $paid ? 'Lunas' : 'Belum Bayar',
-                        'payment_date' => $paid ? $orderDate->toDateString() : null,
-                        'payment_method' => $paid ? ['Tunai', 'Transfer', 'QRIS'][$i % 3] : null,
-                        'notes' => 'Pembayaran data contoh', 'created_at' => $orderDate, 'updated_at' => $orderDate,
+                        'order_id' => $orderId, 'amount' => $amount, 'payment_status' => 'Lunas',
+                        'payment_date' => $dateText, 'payment_method' => ['Tunai', 'Transfer', 'QRIS'][$i % 3],
+                        'notes' => 'Pembayaran data contoh', 'created_at' => $dateText, 'updated_at' => $dateText,
                     ]);
-                    if ($paid) {
-                        DB::table('incomes')->insert([
-                            'user_id' => $userId, 'order_id' => $orderId, 'income_date' => $orderDate->toDateString(),
-                            'description' => 'Pembayaran '.$code.' - data contoh', 'amount' => $total,
-                            'created_at' => $orderDate, 'updated_at' => $orderDate,
-                        ]);
-                    }
-                    $orderCount++;
+                    DB::table('incomes')->insert([
+                        'user_id' => $userId, 'order_id' => $orderId, 'income_date' => $dateText,
+                        'description' => 'Pembayaran '.$code.' - data contoh', 'amount' => $amount,
+                        'created_at' => $dateText, 'updated_at' => $dateText,
+                    ]);
                 }
 
-                foreach ([5, 15, 25, 30] as $expenseIndex => $day) {
-                    $expenseDate = $monthStart->setDay(min($day, $daysInMonth));
-                    if ($expenseDate->gt($today)) continue;
-                    $description = '[DEMO] '.$expenseLabels[$expenseIndex].' '.$monthStart->format('Y-m');
-                    if (DB::table('expenses')->where('user_id', $userId)->where('description', $description)->exists()) continue;
-                    DB::table('expenses')->insert([
-                        'user_id' => $userId, 'expense_date' => $expenseDate->toDateString(),
-                        'description' => $description, 'amount' => [450000, 125000, 275000, 90000][$expenseIndex],
-                        'notes' => 'Pengeluaran data contoh', 'created_at' => $expenseDate, 'updated_at' => $expenseDate,
-                    ]);
-                    $expenseCount++;
-                }
+                DB::table('expenses')->insert([
+                    'user_id' => $userId, 'expense_date' => $date->setDate((int) $date->format('Y'), (int) $date->format('m'), 8)->format('Y-m-d'),
+                    'description' => '[DEMO REF '.$monthData['month'].'] Biaya operasional contoh',
+                    'amount' => $monthData['expense'], 'notes' => 'Pengeluaran data contoh pembanding',
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
             }
         });
 
-        $this->command?->info("Data contoh ditambahkan: {$orderCount} pesanan dan {$expenseCount} pengeluaran, untuk {$start->format('Y-m')} sampai {$today->format('Y-m')}.");
+        $this->command?->info('Data contoh disiapkan: Sep 56 / Rp3.425.000; Okt 52 / Rp2.870.000; Nov 68 / Rp3.750.000.');
     }
 }

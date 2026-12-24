@@ -25,9 +25,10 @@ class AnalysisController extends Controller
         $end = $start->copy()->endOfMonth();
         $userId = $request->user()->id;
 
-        // Input fuzzy pertama adalah jumlah unit pakaian, bukan jumlah transaksi.
-        // Karena itu yang dijumlahkan adalah quantity setiap detail pesanan pada bulan ini.
-        $orders = (int) OrderDetail::whereHas('order', fn ($query) => $query->whereBetween('order_date', [$start, $end]))->sum('quantity');
+        // Input fuzzy pertama adalah seluruh unit dari setiap rincian pesanan.
+        // Jika satu transaksi berisi beberapa unit, semuanya ikut dijumlahkan.
+        $orders = (int) OrderDetail::whereHas('order', fn ($query) => $query->whereBetween('order_date', [$start, $end]))
+            ->sum('quantity');
         // Input kedua adalah total pemasukan milik akun yang sedang login.
         $revenue = (float) Income::where('user_id', $userId)->whereBetween('income_date', [$start, $end])->sum('amount');
         // Pengeluaran ditampilkan sebagai konteks laporan, tetapi bukan input fuzzy.
