@@ -856,7 +856,10 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
   const garments = details.map((item: any) => `${item.garment_name || "Pakaian"}${Number(item.quantity) > 1 ? ` ×${item.quantity}` : ""}`).join(", ") || "—";
   const services = [...new Set(details.map((item: any) => item.service?.service_name).filter(Boolean))].join(", ") || "—";
   useEffect(() => {
-    const cleanupPrintMode = () => document.body.classList.remove("printing-label");
+    const cleanupPrintMode = () => {
+      document.body.classList.remove("printing-label");
+      document.getElementById("thermal-label-page-size")?.remove();
+    };
     window.addEventListener("afterprint", cleanupPrintMode);
     return () => {
       window.removeEventListener("afterprint", cleanupPrintMode);
@@ -864,6 +867,18 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
     };
   }, []);
   const printLabel = () => {
+    const label = document.querySelector<HTMLElement>(".thermal-label");
+    if (label) {
+      // Match the roll page length to the rendered label, with a small feed tail.
+      const heightMm = Math.max(35, Math.ceil(label.getBoundingClientRect().height * 25.4 / 96) + 4);
+      let pageSize = document.getElementById("thermal-label-page-size") as HTMLStyleElement | null;
+      if (!pageSize) {
+        pageSize = document.createElement("style");
+        pageSize.id = "thermal-label-page-size";
+        document.head.appendChild(pageSize);
+      }
+      pageSize.textContent = `@page thermal-label { size: 58mm ${heightMm}mm; margin: 0; }`;
+    }
     document.body.classList.add("printing-label");
     window.print();
   };

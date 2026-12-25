@@ -216,7 +216,7 @@ td b { color: #1e293b; font-weight: 600; }
 .thermal-label { box-sizing: border-box; width: 48mm; max-width: 100%; padding: 2.5mm; color: #111; background: #fff; box-shadow: 0 9px 25px rgba(15,23,42,.16); font: 8pt/1.3 "Courier New", monospace; }
 .thermal-brand { display: flex; gap: 2mm; align-items: center; justify-content: center; border-bottom: 1px solid #111; padding-bottom: 2mm; text-align: center; }.thermal-brand div { display: flex; flex-direction: column; }.thermal-brand strong { font-size: 12pt; line-height: 1.15; }.thermal-brand span { margin-top: 1mm; font-size: 7pt; font-weight: 600; letter-spacing: .08em; }
 .thermal-code { font-size: 14pt; font-weight: 700; line-height: 1.2; padding: 2.5mm 0; text-align: center; border-bottom: 1px dashed #111; overflow-wrap: anywhere; }
-.thermal-label dl { margin: 2mm 0; }.thermal-label dl div { display: grid; grid-template-columns: 15mm minmax(0, 1fr); gap: 1.5mm; align-items: start; padding: 1.5mm 0; font-size: 9pt; line-height: 1.3; }.thermal-label dt { color: #333; font-size: 7.5pt; }.thermal-label dd { min-width: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; }.thermal-note { border-top: 1px dashed #111; text-align: center; padding-top: 2mm; margin: 0; font-size: 7.5pt; line-height: 1.3; }
+.thermal-label dl { margin: 2mm 0; }.thermal-label dl div { display: grid; grid-template-columns: 15mm minmax(0, 1fr); gap: 1.5mm; align-items: start; padding: 1.5mm 0; font-size: 8pt; line-height: 1.3; }.thermal-label dt { color: #333; font-size: 7.5pt; }.thermal-label dd { min-width: 0; margin: 0; font-weight: 600; overflow-wrap: break-word; word-break: normal; }.thermal-note { border-top: 1px dashed #111; text-align: center; padding-top: 2mm; margin: 0; font-size: 7.5pt; line-height: 1.3; }
 .report-filter { padding: 16px; display: flex; align-items: flex-end; gap: 12px; margin-bottom: 18px; }.report-filter > div { display: flex; flex-direction: column; gap: 6px; }.report-filter select { min-width: 140px; height: 40px; padding: 0 11px; }
 .report-charts { grid-template-columns: 1fr 1fr; margin-bottom: 18px; }
 .analysis-hero { background: linear-gradient(125deg, rgba(23,37,84,.98), rgba(15,118,110,.92)), #172554; border-radius: 16px; color: white; padding: 25px 27px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; box-shadow: 0 15px 35px rgba(23,37,84,.18); }
@@ -1441,12 +1441,13 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
     page: thermal-label !important;
     position: fixed !important;
     top: 0 !important;
-    left: 5mm !important;
+    left: 50% !important;
     width: 48mm !important;
     max-width: 48mm !important;
     margin: 0 !important;
     padding: 2.5mm !important;
     box-sizing: border-box !important;
+    transform: translateX(-50%) !important;
     color: #000 !important;
     background: #fff !important;
     box-shadow: none !important;
@@ -1455,7 +1456,7 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  body.printing-label .thermal-label { font: 8pt/1.3 "Courier New", monospace !important; overflow: hidden !important; }
+  body.printing-label .thermal-label { font: 8pt/1.3 "Courier New", monospace !important; overflow: visible !important; }
   body.printing-label .thermal-label dl div { grid-template-columns: 15mm minmax(0, 1fr) !important; gap: 1.5mm !important; padding: 1.5mm 0 !important; font-size: 8pt !important; line-height: 1.3 !important; }
   body.printing-label .thermal-label .thermal-brand strong { font-size: 12pt !important; }
   body.printing-label .thermal-label .thermal-brand span,
