@@ -853,8 +853,7 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
 function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
   const modalRoot = document.querySelector(".app-shell") || document.body;
   const details = order._raw?.details || [];
-  const garments = details.map((item: any) => `${item.garment_name || "Pakaian"}${Number(item.quantity) > 1 ? ` ×${item.quantity}` : ""}`).join(", ") || "—";
-  const services = [...new Set(details.map((item: any) => item.service?.service_name).filter(Boolean))].join(", ") || "—";
+  const totalQuantity = details.reduce((sum: number, item: any) => sum + Number(item.quantity || 0), 0);
   useEffect(() => {
     const cleanupPrintMode = () => {
       document.body.classList.remove("printing-label");
@@ -892,15 +891,31 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
         </div>
         <div className="label-stage">
           <div className="thermal-label">
-            <div className="thermal-brand"><BrandSymbol size={22} /><div><strong>AYA TAILOR</strong><span>IDENTITAS PAKAIAN</span></div></div>
-            <div className="thermal-code">{order.kode}</div>
-            <dl>
-              <div><dt>Pelanggan</dt><dd>{order.nama}</dd></div>
-              <div><dt>Pakaian</dt><dd>{garments}</dd></div>
-              <div><dt>Layanan</dt><dd>{services}</dd></div>
-              <div><dt>Tgl. Pesanan</dt><dd>{order.pesan}</dd></div>
-            </dl>
-            <p className="thermal-note">Simpan label ini bersama pakaian</p>
+            <header className="thermal-brand"><span className="thermal-shop-name">AYA TAILOR</span><span>STRUK PESANAN</span></header>
+            <section className="thermal-meta">
+              <div><span>Kode</span><span>{order.kode}</span></div>
+              <div><span>Tanggal</span><span>{order.pesan}</span></div>
+              <div><span>Pelanggan</span><span>{order.nama}</span></div>
+            </section>
+            <div className="thermal-divider" />
+            <section className="thermal-items" aria-label="Rincian pesanan">
+              {details.length ? details.map((item: any, index: number) => {
+                const quantity = Number(item.quantity || 0);
+                const unitPrice = Number(item.unit_price || 0);
+                return <div className="thermal-item" key={item.id || index}>
+                  <div className="thermal-item-name">{index + 1}. {item.garment_name || "Pakaian"}</div>
+                  <div className="thermal-item-price"><span>{quantity} × {currency(unitPrice)}</span><span>{currency(quantity * unitPrice)}</span></div>
+                  {item.service?.service_name && <div className="thermal-item-service">{item.service.service_name}</div>}
+                </div>;
+              }) : <div className="thermal-item">Rincian pesanan tidak tersedia</div>}
+            </section>
+            <div className="thermal-divider" />
+            <section className="thermal-totals">
+              <div><span>Total unit</span><span>{totalQuantity}</span></div>
+              <div><span>Total</span><span>{order.total}</span></div>
+              <div><span>Pembayaran</span><span>{order.bayar}</span></div>
+            </section>
+            <footer className="thermal-note">Terima kasih<br />Simpan struk ini bersama pakaian</footer>
           </div>
         </div>
         <div className="modal-foot"><p className="label-print-help">Di HP, pilih printer yang tersedia. Printer Bluetooth tertentu memerlukan aplikasi produsennya.</p><Button icon={Printer} onClick={printLabel}>Cetak Label</Button></div>
