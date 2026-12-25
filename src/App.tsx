@@ -870,14 +870,14 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
     const label = document.querySelector<HTMLElement>(".thermal-label");
     if (label) {
       // Match the roll page length to the rendered label, with a small feed tail.
-      const heightMm = Math.max(35, Math.ceil(label.getBoundingClientRect().height * 25.4 / 96) + 4);
+      const heightMm = Math.max(45, Math.ceil(label.getBoundingClientRect().height * 25.4 / 96) + 10);
       let pageSize = document.getElementById("thermal-label-page-size") as HTMLStyleElement | null;
       if (!pageSize) {
         pageSize = document.createElement("style");
         pageSize.id = "thermal-label-page-size";
         document.head.appendChild(pageSize);
       }
-      pageSize.textContent = `@page thermal-label { size: 58mm ${heightMm}mm; margin: 0; }`;
+      pageSize.textContent = `@page thermal-label { size: 58mm ${heightMm}mm; margin: 5mm; }`;
     }
     document.body.classList.add("printing-label");
     window.print();
