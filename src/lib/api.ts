@@ -1,5 +1,7 @@
 // Alamat API berasal dari environment agar bisa dibedakan antara lokal dan server.
-const API_BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api/v1").replace(/\/$/, "");
+// VITE_API_BASE_URL is used by the project environment; keep VITE_API_URL as a
+// backwards-compatible alias for existing local setups.
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api/v1").replace(/\/$/, "");
 
 // Opsi fetch yang menerima header khusus aplikasi.
 type ApiOptions = Omit<RequestInit, "headers"> & { headers?: Record<string, string> };
