@@ -849,12 +849,144 @@ function OrdersPage({ notify }: { notify: (s: string) => void }) {
   </>;
 }
 
+// Buat struk PNG pada lebar printable XPrinter 58 mm (384 dot pada 203 dpi).
+async function makeThermalReceiptFile(order: Row, details: any[], totalQuantity: number): Promise<File> {
+  const width = 384;
+  const margin = 18;
+  const right = width - margin;
+  const contentWidth = right - margin;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = 8192;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Tidak dapat menyiapkan gambar struk.");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, width, canvas.height);
+  context.fillStyle = "#000";
+  context.textBaseline = "top";
+  let y = 18;
+
+  const font = (size: number) => `400 ${size}px "Roboto Mono", "Courier New", monospace`;
+  const wrap = (value: string, maxWidth: number, size: number): string[] => {
+    context.font = font(size);
+    const lines: string[] = [];
+    let line = "";
+    for (const word of String(value || "—").split(/\s+/)) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (context.measureText(candidate).width <= maxWidth) {
+        line = candidate;
+        continue;
+      }
+      if (line) lines.push(line);
+      line = "";
+      for (const character of word) {
+        const next = line + character;
+        if (line && context.measureText(next).width > maxWidth) {
+          lines.push(line);
+          line = character;
+        } else line = next;
+      }
+    }
+    if (line) lines.push(line);
+    return lines.length ? lines : ["—"];
+  };
+  const addText = (value: string, options: { size?: number; align?: CanvasTextAlign; x?: number; maxWidth?: number; gap?: number } = {}) => {
+    const size = options.size || 24;
+    const x = options.x ?? margin;
+    const maxWidth = options.maxWidth ?? contentWidth;
+    const align = options.align || "left";
+    const lineHeight = size * 1.3;
+    context.font = font(size);
+    context.textAlign = align;
+    for (const line of wrap(value, maxWidth, size)) {
+      const drawX = align === "center" ? x + maxWidth / 2 : align === "right" ? x + maxWidth : x;
+      context.fillText(line, drawX, y);
+      y += lineHeight;
+    }
+    y += options.gap ?? 0;
+  };
+  const addPair = (label: string, value: string) => {
+    context.font = font(24);
+    const labelText = `${label}:`;
+    const valueText = String(value || "—");
+    if (context.measureText(labelText).width + context.measureText(valueText).width + 14 <= contentWidth) {
+      context.textAlign = "left";
+      context.fillText(labelText, margin, y);
+      context.textAlign = "right";
+      context.fillText(valueText, right, y);
+      y += 32;
+    } else {
+      addText(labelText, { size: 24, gap: 0 });
+      addText(valueText, { size: 24, align: "right", gap: 0 });
+    }
+  };
+  const addDivider = () => {
+    context.save();
+    context.setLineDash([6, 5]);
+    context.beginPath();
+    context.moveTo(margin, y + 2);
+    context.lineTo(right, y + 2);
+    context.strokeStyle = "#000";
+    context.lineWidth = 2;
+    context.stroke();
+    context.restore();
+    y += 18;
+  };
+
+  addText("AYA TAILOR", { size: 30, align: "center", gap: 2 });
+  addText("STRUK PESANAN", { size: 22, align: "center", gap: 12 });
+  addPair("Kode", order.kode);
+  addPair("Tanggal", order.pesan);
+  addPair("Pelanggan", order.nama);
+  addDivider();
+  if (details.length) {
+    details.forEach((item: any, index: number) => {
+      const quantity = Number(item.quantity || 0);
+      const unitPrice = Number(item.unit_price || 0);
+      addText(`${index + 1}. ${item.garment_name || "Pakaian"}`, { size: 24, gap: 0 });
+      if (item.service?.service_name) addText(`  ${item.service.service_name}`, { size: 22, gap: 0 });
+      addPair(`${quantity} × ${currency(unitPrice)}`, currency(quantity * unitPrice));
+      y += 5;
+    });
+  } else addText("Rincian pesanan tidak tersedia", { size: 24 });
+  addDivider();
+  addPair("Total unit", String(totalQuantity));
+  addPair("Total", order.total);
+  addPair("Pembayaran", order.bayar);
+  addDivider();
+  addText("Terima kasih", { size: 24, align: "center", gap: 0 });
+  addText("Simpan struk ini bersama pakaian", { size: 21, align: "center" });
+
+  const output = document.createElement("canvas");
+  output.width = width;
+  output.height = Math.ceil(y + margin);
+  const outputContext = output.getContext("2d");
+  if (!outputContext) throw new Error("Tidak dapat menyiapkan gambar struk.");
+  outputContext.drawImage(canvas, 0, 0, width, output.height, 0, 0, width, output.height);
+  const blob = await new Promise<Blob>((resolve, reject) => output.toBlob((value) => value ? resolve(value) : reject(new Error("Gambar struk gagal dibuat.")), "image/png"));
+  const safeCode = String(order.kode || "pesanan").replace(/[^a-z0-9_-]/gi, "-");
+  return new File([blob], `struk-${safeCode}.png`, { type: "image/png" });
+}
+
 // Pratinjau label cetak untuk identitas dan ringkasan pesanan.
 function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
   const modalRoot = document.querySelector(".app-shell") || document.body;
   const details = order._raw?.details || [];
   const totalQuantity = details.reduce((sum: number, item: any) => sum + Number(item.quantity || 0), 0);
-  const printLabel = () => {
+  const printLabel = async () => {
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (isMobile && navigator.share && navigator.canShare) {
+      try {
+        const file = await makeThermalReceiptFile(order, details, totalQuantity);
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: `Struk ${order.kode}` });
+          return;
+        }
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+
     const label = document.querySelector<HTMLElement>(".thermal-label");
     if (!label) return;
 
@@ -870,7 +1002,7 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
       <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
       <title>Struk Pesanan AYWISE</title>
       <style>
-        @page { size: 58mm 60mm; margin: 5mm; }
+        @page { size: auto; margin: 5mm; }
         * { box-sizing: border-box; }
         html, body { width: 48mm; margin: 0; padding: 0; background: #fff; color: #000; }
         body { font: 10pt/1.25 "Roboto Mono", "Courier New", monospace; }
@@ -898,13 +1030,6 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
     printWindow.document.close();
     printWindow.onafterprint = () => printWindow.close();
     window.setTimeout(() => {
-      const printLabel = printWindow.document.querySelector<HTMLElement>(".thermal-label");
-      if (printLabel) {
-        const heightMm = Math.max(45, Math.ceil(printLabel.getBoundingClientRect().height * 25.4 / 96) + 12);
-        const pageSize = printWindow.document.createElement("style");
-        pageSize.textContent = `@page { size: 58mm ${heightMm}mm; margin: 5mm; }`;
-        printWindow.document.head.appendChild(pageSize);
-      }
       printWindow.focus();
       printWindow.print();
     }, 250);
@@ -946,7 +1071,7 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
             <footer className="thermal-note">Terima kasih<br />Simpan struk ini bersama pakaian</footer>
           </div>
         </div>
-        <div className="modal-foot"><p className="label-print-help">Di HP, pilih printer yang tersedia. Printer Bluetooth tertentu memerlukan aplikasi produsennya.</p><Button icon={Printer} onClick={printLabel}>Cetak Label</Button></div>
+        <div className="modal-foot"><p className="label-print-help">Di HP, pilih Thermer dari menu Bagikan untuk mengirim struk ke printer Bluetooth. Di laptop, dialog cetak akan terbuka.</p><Button icon={Printer} onClick={printLabel}>Cetak Label</Button></div>
       </div>
     </div>,
     modalRoot,
