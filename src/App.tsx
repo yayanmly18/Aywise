@@ -854,32 +854,54 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
   const modalRoot = document.querySelector(".app-shell") || document.body;
   const details = order._raw?.details || [];
   const totalQuantity = details.reduce((sum: number, item: any) => sum + Number(item.quantity || 0), 0);
-  useEffect(() => {
-    const cleanupPrintMode = () => {
-      document.body.classList.remove("printing-label");
-      document.getElementById("thermal-label-page-size")?.remove();
-    };
-    window.addEventListener("afterprint", cleanupPrintMode);
-    return () => {
-      window.removeEventListener("afterprint", cleanupPrintMode);
-      cleanupPrintMode();
-    };
-  }, []);
   const printLabel = () => {
     const label = document.querySelector<HTMLElement>(".thermal-label");
-    if (label) {
-      // Match the roll page length to the rendered label, with a small feed tail.
-      const heightMm = Math.max(45, Math.ceil(label.getBoundingClientRect().height * 25.4 / 96) + 10);
-      let pageSize = document.getElementById("thermal-label-page-size") as HTMLStyleElement | null;
-      if (!pageSize) {
-        pageSize = document.createElement("style");
-        pageSize.id = "thermal-label-page-size";
-        document.head.appendChild(pageSize);
-      }
-      pageSize.textContent = `@page thermal-label { size: 58mm ${heightMm}mm; margin: 5mm; }`;
+    if (!label) return;
+
+    // Print the receipt alone so app layout and mobile browser styles cannot scale it.
+    const heightMm = Math.max(45, Math.ceil(label.getBoundingClientRect().height * 25.4 / 96) + 10);
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      window.alert("Izinkan pop-up AYWISE agar struk dapat dicetak.");
+      return;
     }
-    document.body.classList.add("printing-label");
-    window.print();
+
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+      <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>Struk Pesanan AYWISE</title>
+      <style>
+        @page { size: 58mm ${heightMm}mm; margin: 5mm; }
+        * { box-sizing: border-box; }
+        html, body { width: 48mm; margin: 0; padding: 0; background: #fff; color: #000; }
+        body { font: 10pt/1.25 "Roboto Mono", "Courier New", monospace; }
+        .thermal-label { width: 48mm; max-width: 48mm; margin: 0 auto; padding: 1.5mm; background: #fff; font: 10pt/1.25 "Roboto Mono", "Courier New", monospace; font-weight: 400; overflow: visible; }
+        .thermal-label * { font-weight: 400 !important; }
+        .thermal-brand { display: flex; flex-direction: column; align-items: center; gap: 1mm; padding: 1mm 0 2mm; border-bottom: 1px dashed #111; text-align: center; }
+        .thermal-shop-name { font-size: 12pt; }
+        .thermal-brand > span:last-child { font-size: 9pt; }
+        .thermal-meta { padding: 1.5mm 0; }
+        .thermal-meta > div, .thermal-totals > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm; padding: 1mm 0; font-size: 10pt; line-height: 1.25; }
+        .thermal-meta > div > :last-child, .thermal-totals > div > :last-child { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+        .thermal-divider { width: 100%; border-top: 1px dashed #111; }
+        .thermal-items { padding: 1mm 0; }
+        .thermal-item { padding: 1.5mm 0; font-size: 10pt; line-height: 1.25; }
+        .thermal-item-name, .thermal-item-service { overflow-wrap: anywhere; }
+        .thermal-item-price { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2mm; padding: 1mm 0; font-size: 10pt; line-height: 1.25; }
+        .thermal-item-price > :last-child { text-align: right; }
+        .thermal-item-service { padding-top: .5mm; font-size: 9pt; }
+        .thermal-totals { padding: 1mm 0; }
+        .thermal-totals > div { padding: .8mm 0; }
+        .thermal-totals > div:nth-child(2) { font-size: 11pt; }
+        .thermal-note { padding-top: 2mm; border-top: 1px dashed #111; text-align: center; font-size: 9pt; line-height: 1.3; }
+        @media print { html, body { width: 48mm; } .thermal-label { break-inside: avoid; } }
+      </style></head><body>${label.outerHTML}</body></html>`);
+    printWindow.document.close();
+    printWindow.onafterprint = () => printWindow.close();
+    window.setTimeout(() => {
+      printWindow.focus();
+      printWindow.print();
+    }, 250);
   };
 
   return createPortal(

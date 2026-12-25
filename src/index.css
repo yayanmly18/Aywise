@@ -1424,41 +1424,8 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
 
 .report-print-period { display: none; }
 @page { size: A4; margin: 14mm; }
-@page thermal-label { size: 58mm 80mm; margin: 5mm; }
 @media print {
   html, body { min-height: 0 !important; background: #fff !important; }
-  body.printing-label { margin: 0 !important; padding: 0 !important; }
-  body.printing-label #root { min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
-  body.printing-label .app-shell { display: block !important; position: static !important; width: auto !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; transform: none !important; background: #fff !important; }
-  body.printing-label .app-shell > :not(.modal-backdrop) { display: none !important; }
-  body.printing-label * { visibility: hidden !important; }
-  body.printing-label .modal-backdrop { display: block !important; position: static !important; inset: auto !important; width: auto !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; transform: none !important; animation: none !important; background: transparent !important; }
-  body.printing-label .label-modal { display: block !important; position: static !important; width: auto !important; max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; transform: none !important; animation: none !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
-  body.printing-label .label-modal > :not(.label-stage) { display: none !important; }
-  body.printing-label .label-modal .label-stage { display: contents !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
-  body.printing-label .thermal-label,
-  body.printing-label .thermal-label * { visibility: visible !important; }
-  body.printing-label .thermal-label {
-    page: thermal-label !important;
-    position: relative !important;
-    top: auto !important;
-    left: auto !important;
-    width: 48mm !important;
-    max-width: 48mm !important;
-    margin: 0 auto !important;
-    padding: 2.5mm !important;
-    box-sizing: border-box !important;
-    transform: none !important;
-    color: #000 !important;
-    background: #fff !important;
-    box-shadow: none !important;
-    font-size: 8pt !important;
-    break-inside: avoid !important;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-  body.printing-label .thermal-label { font: 10pt/1.25 "Roboto Mono", "Courier New", monospace !important; font-weight: 400 !important; overflow: visible !important; }
-  body.printing-label .thermal-label * { font-weight: 400 !important; }
   body.printing-report * { visibility: hidden !important; }
   body.printing-report .report-page,
   body.printing-report .report-page * { visibility: visible !important; }
