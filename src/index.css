@@ -213,11 +213,11 @@ td b { color: #1e293b; font-weight: 600; }
 .info-callout { display: flex; gap: 10px; padding: 13px; border-radius: 10px; background: #eff6ff; color: #1e40af; margin-top: 17px; font-size: 11px; line-height: 1.5; }.info-callout p { margin: 0; }
 .label-modal { width: min(530px,100%); }.label-stage { background: #e8edf3; padding: 35px; display: grid; place-items: center; }
 .label-print-help { margin: 0 auto 0 0; max-width: 280px; color: #64748b; font-size: 11px; line-height: 1.45; }
-.thermal-label { box-sizing: border-box; width: 48mm; max-width: 100%; padding: 1.5mm; color: #111; background: #fff; box-shadow: 0 9px 25px rgba(15,23,42,.16); font: 9.5pt/1.3 Arial, Helvetica, sans-serif; font-weight: 400; }
+.thermal-label { box-sizing: border-box; width: 48mm; max-width: 100%; padding: 1.5mm; color: #111; background: #fff; box-shadow: 0 9px 25px rgba(15,23,42,.16); font: 10pt/1.25 "Roboto Mono", "Courier New", monospace; font-weight: 400; }
 .thermal-brand { display: flex; flex-direction: column; align-items: center; gap: 1mm; padding: 1mm 0 2mm; border-bottom: 1px dashed #111; text-align: center; font-weight: 400; }.thermal-shop-name { font-size: 12pt; font-weight: 400; }.thermal-brand > span:last-child { font-size: 9pt; font-weight: 400; }
-.thermal-meta { padding: 1.5mm 0; }.thermal-meta > div, .thermal-item-price, .thermal-totals > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm; padding: 1mm 0; font-size: 9.5pt; line-height: 1.3; font-weight: 400; }.thermal-meta > div > :last-child, .thermal-item-price > :last-child, .thermal-totals > div > :last-child { min-width: 0; text-align: right; overflow-wrap: break-word; word-break: normal; }
-.thermal-divider { width: 100%; border-top: 1px dashed #111; }.thermal-items { padding: 1mm 0; }.thermal-item { padding: 1.5mm 0; font-size: 9.5pt; line-height: 1.3; font-weight: 400; }.thermal-item-name, .thermal-item-service { overflow-wrap: break-word; word-break: normal; }.thermal-item-price { font-size: 9.5pt; }.thermal-item-service { padding-top: .5mm; font-size: 9pt; }
-.thermal-totals { padding: 1mm 0; }.thermal-totals > div { padding: .8mm 0; }.thermal-note { padding-top: 2mm; border-top: 1px dashed #111; text-align: center; font-size: 9pt; line-height: 1.35; font-weight: 400; }
+.thermal-meta { padding: 1.5mm 0; }.thermal-meta > div, .thermal-item-price, .thermal-totals > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm; padding: 1mm 0; font-size: 10pt; line-height: 1.25; font-weight: 400; }.thermal-meta > div > :last-child, .thermal-item-price > :last-child, .thermal-totals > div > :last-child { min-width: 0; text-align: right; overflow-wrap: break-word; word-break: normal; }
+.thermal-divider { width: 100%; border-top: 1px dashed #111; }.thermal-items { padding: 1mm 0; }.thermal-item { padding: 1.5mm 0; font-size: 10pt; line-height: 1.25; font-weight: 400; }.thermal-item-name, .thermal-item-service { overflow-wrap: break-word; word-break: normal; }.thermal-item-price { font-size: 10pt; }.thermal-item-service { padding-top: .5mm; font-size: 9pt; }
+.thermal-totals { padding: 1mm 0; }.thermal-totals > div { padding: .8mm 0; }.thermal-totals > div:nth-child(2) { font-size: 11pt; }.thermal-note { padding-top: 2mm; border-top: 1px dashed #111; text-align: center; font-size: 9pt; line-height: 1.3; font-weight: 400; }
 .report-filter { padding: 16px; display: flex; align-items: flex-end; gap: 12px; margin-bottom: 18px; }.report-filter > div { display: flex; flex-direction: column; gap: 6px; }.report-filter select { min-width: 140px; height: 40px; padding: 0 11px; }
 .report-charts { grid-template-columns: 1fr 1fr; margin-bottom: 18px; }
 .analysis-hero { background: linear-gradient(125deg, rgba(23,37,84,.98), rgba(15,118,110,.92)), #172554; border-radius: 16px; color: white; padding: 25px 27px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; box-shadow: 0 15px 35px rgba(23,37,84,.18); }
@@ -1457,7 +1457,7 @@ html:has(.login-page), body:has(.login-page), body:has(.login-page) #root { heig
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  body.printing-label .thermal-label { font: 9.5pt/1.3 Arial, Helvetica, sans-serif !important; font-weight: 400 !important; overflow: visible !important; }
+  body.printing-label .thermal-label { font: 10pt/1.25 "Roboto Mono", "Courier New", monospace !important; font-weight: 400 !important; overflow: visible !important; }
   body.printing-label .thermal-label * { font-weight: 400 !important; }
   body.printing-report * { visibility: hidden !important; }
   body.printing-report .report-page,
