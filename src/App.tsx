@@ -859,7 +859,6 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
     if (!label) return;
 
     // Print the receipt alone so app layout and mobile browser styles cannot scale it.
-    const heightMm = Math.max(45, Math.ceil(label.getBoundingClientRect().height * 25.4 / 96) + 10);
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
       window.alert("Izinkan pop-up AYWISE agar struk dapat dicetak.");
@@ -871,7 +870,7 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
       <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
       <title>Struk Pesanan AYWISE</title>
       <style>
-        @page { size: 58mm ${heightMm}mm; margin: 5mm; }
+        @page { size: 58mm 60mm; margin: 5mm; }
         * { box-sizing: border-box; }
         html, body { width: 48mm; margin: 0; padding: 0; background: #fff; color: #000; }
         body { font: 10pt/1.25 "Roboto Mono", "Courier New", monospace; }
@@ -899,6 +898,13 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
     printWindow.document.close();
     printWindow.onafterprint = () => printWindow.close();
     window.setTimeout(() => {
+      const printLabel = printWindow.document.querySelector<HTMLElement>(".thermal-label");
+      if (printLabel) {
+        const heightMm = Math.max(45, Math.ceil(printLabel.getBoundingClientRect().height * 25.4 / 96) + 12);
+        const pageSize = printWindow.document.createElement("style");
+        pageSize.textContent = `@page { size: 58mm ${heightMm}mm; margin: 5mm; }`;
+        printWindow.document.head.appendChild(pageSize);
+      }
       printWindow.focus();
       printWindow.print();
     }, 250);
