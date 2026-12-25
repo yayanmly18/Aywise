@@ -975,27 +975,41 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
   const totalQuantity = details.reduce((sum: number, item: any) => sum + Number(item.quantity || 0), 0);
   const printLabel = async () => {
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (isMobile && navigator.share && navigator.canShare) {
+    if (isMobile) {
+      if (!navigator.share || !navigator.canShare) {
+        window.alert("Browser ini belum mendukung berbagi struk ke aplikasi printer. Coba buka AYWISE di Chrome atau Safari terbaru.");
+        return;
+      }
       try {
         const file = await makeThermalReceiptFile(order, details, totalQuantity);
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], title: `Struk ${order.kode}` });
           return;
         }
+        window.alert("Browser tidak bisa membagikan gambar struk. Coba buka AYWISE di Chrome atau Safari terbaru.");
+        return;
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
+        window.alert(error instanceof Error ? error.message : "Struk gagal disiapkan untuk dibagikan.");
+        return;
       }
     }
 
-    const label = document.querySelector<HTMLElement>(".thermal-label");
-    if (!label) return;
-
-    // Print the receipt alone so app layout and mobile browser styles cannot scale it.
+    // Open synchronously from the click so desktop browsers do not block the print tab.
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
       window.alert("Izinkan pop-up AYWISE agar struk dapat dicetak.");
       return;
     }
+    let file: File;
+    try {
+      file = await makeThermalReceiptFile(order, details, totalQuantity);
+    } catch (error) {
+      printWindow.close();
+      window.alert(error instanceof Error ? error.message : "Struk gagal disiapkan.");
+      return;
+    }
+    const imageUrl = URL.createObjectURL(file);
 
     printWindow.document.open();
     printWindow.document.write(`<!doctype html>
@@ -1003,36 +1017,21 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
       <title>Struk Pesanan AYWISE</title>
       <style>
         @page { size: auto; margin: 5mm; }
-        * { box-sizing: border-box; }
-        html, body { width: 48mm; margin: 0; padding: 0; background: #fff; color: #000; }
-        body { font: 10pt/1.25 "Roboto Mono", "Courier New", monospace; }
-        .thermal-label { width: 48mm; max-width: 48mm; margin: 0 auto; padding: 1.5mm; background: #fff; font: 10pt/1.25 "Roboto Mono", "Courier New", monospace; font-weight: 400; overflow: visible; }
-        .thermal-label * { font-weight: 400 !important; }
-        .thermal-brand { display: flex; flex-direction: column; align-items: center; gap: 1mm; padding: 1mm 0 2mm; border-bottom: 1px dashed #111; text-align: center; }
-        .thermal-shop-name { font-size: 12pt; }
-        .thermal-brand > span:last-child { font-size: 9pt; }
-        .thermal-meta { padding: 1.5mm 0; }
-        .thermal-meta > div, .thermal-totals > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm; padding: 1mm 0; font-size: 10pt; line-height: 1.25; }
-        .thermal-meta > div > :last-child, .thermal-totals > div > :last-child { min-width: 0; text-align: right; overflow-wrap: anywhere; }
-        .thermal-divider { width: 100%; border-top: 1px dashed #111; }
-        .thermal-items { padding: 1mm 0; }
-        .thermal-item { padding: 1.5mm 0; font-size: 10pt; line-height: 1.25; }
-        .thermal-item-name, .thermal-item-service { overflow-wrap: anywhere; }
-        .thermal-item-price { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2mm; padding: 1mm 0; font-size: 10pt; line-height: 1.25; }
-        .thermal-item-price > :last-child { text-align: right; }
-        .thermal-item-service { padding-top: .5mm; font-size: 9pt; }
-        .thermal-totals { padding: 1mm 0; }
-        .thermal-totals > div { padding: .8mm 0; }
-        .thermal-totals > div:nth-child(2) { font-size: 11pt; }
-        .thermal-note { padding-top: 2mm; border-top: 1px dashed #111; text-align: center; font-size: 9pt; line-height: 1.3; }
-        @media print { html, body { width: 48mm; } .thermal-label { break-inside: avoid; } }
-      </style></head><body>${label.outerHTML}</body></html>`);
+        html, body { width: 48mm; margin: 0; padding: 0; background: #fff; }
+        img { display: block; width: 48mm; max-width: 48mm; height: auto; margin: 0 auto; image-rendering: pixelated; }
+      </style></head><body><img id="thermal-receipt" src="${imageUrl}" alt="Struk pesanan AYWISE"></body></html>`);
     printWindow.document.close();
-    printWindow.onafterprint = () => printWindow.close();
-    window.setTimeout(() => {
+    printWindow.onafterprint = () => {
+      URL.revokeObjectURL(imageUrl);
+      printWindow.close();
+    };
+    const receiptImage = printWindow.document.getElementById("thermal-receipt") as HTMLImageElement | null;
+    const openPrintDialog = () => {
       printWindow.focus();
       printWindow.print();
-    }, 250);
+    };
+    if (receiptImage?.complete) window.setTimeout(openPrintDialog, 150);
+    else if (receiptImage) receiptImage.onload = () => window.setTimeout(openPrintDialog, 150);
   };
 
   return createPortal(
