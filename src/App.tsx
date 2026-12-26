@@ -973,6 +973,21 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
   const modalRoot = document.querySelector(".app-shell") || document.body;
   const details = order._raw?.details || [];
   const totalQuantity = details.reduce((sum: number, item: any) => sum + Number(item.quantity || 0), 0);
+  const downloadReceipt = async () => {
+    try {
+      const file = await makeThermalReceiptFile(order, details, totalQuantity);
+      const imageUrl = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = imageUrl;
+      link.download = file.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(imageUrl), 1000);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Struk gagal diunduh.");
+    }
+  };
   const printLabel = async () => {
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (isMobile) {
@@ -1070,7 +1085,7 @@ function LabelModal({ order, onClose }: { order: Row; onClose: () => void }) {
             <footer className="thermal-note">Terima kasih<br />Simpan struk ini bersama pakaian</footer>
           </div>
         </div>
-        <div className="modal-foot"><p className="label-print-help">Di HP, pilih Thermer dari menu Bagikan untuk mengirim struk ke printer Bluetooth. Di laptop, dialog cetak akan terbuka.</p><Button icon={Printer} onClick={printLabel}>Cetak Label</Button></div>
+        <div className="modal-foot"><p className="label-print-help">Unduh PNG untuk dibuka di aplikasi printer thermal. Tombol cetak juga bisa membagikan struk ke printer Bluetooth.</p><div className="label-actions"><Button icon={Download} secondary onClick={downloadReceipt}>Unduh PNG</Button><Button icon={Printer} onClick={printLabel}>Cetak Label</Button></div></div>
       </div>
     </div>,
     modalRoot,

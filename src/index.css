@@ -213,6 +213,7 @@ td b { color: #1e293b; font-weight: 600; }
 .info-callout { display: flex; gap: 10px; padding: 13px; border-radius: 10px; background: #eff6ff; color: #1e40af; margin-top: 17px; font-size: 11px; line-height: 1.5; }.info-callout p { margin: 0; }
 .label-modal { width: min(530px,100%); }.label-stage { background: #e8edf3; padding: 35px; display: grid; place-items: center; }
 .label-print-help { margin: 0 auto 0 0; max-width: 280px; color: #64748b; font-size: 11px; line-height: 1.45; }
+.label-actions { display: flex; flex: none; gap: 8px; }
 .thermal-label { box-sizing: border-box; width: 48mm; max-width: 100%; padding: 1.5mm; color: #111; background: #fff; box-shadow: 0 9px 25px rgba(15,23,42,.16); font: 10pt/1.25 "Roboto Mono", "Courier New", monospace; font-weight: 400; }
 .thermal-brand { display: flex; flex-direction: column; align-items: center; gap: 1mm; padding: 1mm 0 2mm; border-bottom: 1px dashed #111; text-align: center; font-weight: 400; }.thermal-shop-name { font-size: 12pt; font-weight: 400; }.thermal-brand > span:last-child { font-size: 9pt; font-weight: 400; }
 .thermal-meta { padding: 1.5mm 0; }.thermal-meta > div, .thermal-item-price, .thermal-totals > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm; padding: 1mm 0; font-size: 10pt; line-height: 1.25; font-weight: 400; }.thermal-meta > div > :last-child, .thermal-item-price > :last-child, .thermal-totals > div > :last-child { min-width: 0; text-align: right; overflow-wrap: break-word; word-break: normal; }
@@ -356,6 +357,7 @@ tbody tr:hover { background: #f5f9fc; }
   .login-page { grid-template-columns: 1fr; }.login-brand-panel { display: none; }.mobile-brand { display: block; margin-bottom: 50px; }.brand-mark.dark { color: #172554; }.login-form-panel { min-height: 100vh; }
 }
 @media (max-width: 560px) {
+  .label-modal .modal-foot { align-items: stretch; flex-direction: column; padding: 15px; }.label-modal .label-print-help { max-width: none; margin: 0; }.label-actions { width: 100%; }.label-actions .btn { flex: 1; justify-content: center; }
   .order-item-fields { grid-template-columns: 1fr 1fr; }
   .order-item-fields label:nth-child(3) { grid-column: 1 / -1; }
   .order-item-price { align-items: flex-start; flex-direction: column; }
